@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Echo Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: as the other days' notes. Contents stay at the left, one reading column, figures run wider than the text. Black marble and gold for its colours. */
+:root {
+  --bg: #f2f0ec; --surface: #faf9f6; --ink: #1c1a18; --soft: #635d56; --line: #d9d3cb; --sea: #96620f; --sand: #3d5a86;
+  --c-bar: #c9963e; --c-fixed: #8f9bb8; --air: #e8e3dc;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0c0b0a; --surface: #151311; --ink: #ede6da; --soft: #a59d92; --line: #2b2722; --sea: #e6b866; --sand: #9db4dc;
+  --c-bar: #d9a64a; --c-fixed: #5d6a8c; --air: #1a1815; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0c0b0a; --surface: #151311; --ink: #ede6da; --soft: #a59d92; --line: #2b2722; --sea: #e6b866; --sand: #9db4dc;
+  --c-bar: #d9a64a; --c-fixed: #5d6a8c; --air: #1a1815; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--text); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 5rem }
+img, video { max-width: 100% }
+.sheet { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 3.5rem }
+header.top { padding-block: 2.5rem 0; grid-column: 1 / -1; display: grid; gap: 1.4rem }
+h1 { font: 700 clamp(2.3rem, 6vw, 4.1rem)/1 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance }
+.lead { font-size: 1.16rem; line-height: 1.55; max-width: 60ch; margin: 0; color: var(--ink) }
+.heroimg { width: 100%; height: auto; display: block }
+h2 { font: 700 clamp(1.55rem, 3vw, 2.05rem)/1.12 var(--display); letter-spacing: -.012em; margin: 0; text-wrap: balance }
+h3 { font: 600 1.08rem/1.3 var(--text); margin: .8rem 0 0 }
+p, ul, ol { margin: 0; max-width: 66ch }
+ul, ol { padding-left: 1.2em; display: grid; gap: .4rem }
+a { color: var(--sea) }
+code, .num { font-family: var(--mono); font-size: .88em }
+code { overflow-wrap: anywhere }
+main { display: grid; gap: 4.5rem; min-width: 0 }
+section { display: grid; gap: 1.1rem; min-width: 0; scroll-margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr) }
+nav { font-size: .93rem }
+nav b { display: block; font: 500 .74rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin-bottom: .6rem }
+nav ol { list-style: none; padding: 0; gap: 0; border-left: 1px solid var(--line) }
+nav a { display: block; padding: .28rem 0 .28rem .9rem; color: var(--soft); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px }
+nav a:hover, nav a:focus-visible { color: var(--ink); border-left-color: var(--sea) }
+@media (min-width: 980px) { .sheet { grid-template-columns: 190px minmax(0, 1fr) } nav { position: sticky; top: calc(1.5rem + env(safe-area-inset-top, 0px)); align-self: start } }
+@media (max-width: 979px) { nav ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border-left: 0 } nav a { padding-left: 0 } }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line); margin: 0 }
+.facts div { padding: .75rem .9rem .75rem 0; border-bottom: 1px solid var(--line) }
+.facts dt { font-size: .84rem; color: var(--soft) } .facts dd { margin: 0; font-weight: 600 }
+figure { margin: .4rem 0; display: grid; gap: .6rem; min-width: 0 }
+figcaption, .cap { font-size: .9rem; line-height: 1.5; color: var(--soft); max-width: 72ch; margin: 0 }
+figure img, figure video { display: block; max-width: 100%; height: auto }
+.eq { font: 400 .9rem/1.7 var(--mono); background: var(--surface); border: 1px solid var(--line); padding: .85rem 1rem; margin: 0; overflow-x: auto; white-space: pre; color: var(--ink) }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem } .two img { width: 100% }
+.two figure { margin: 0; gap: .3rem } .two figcaption { font-size: .82rem }
+@media (max-width: 640px) { .two { grid-template-columns: minmax(0, 1fr) } }
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem }
+button { font: 500 .9rem/1.2 var(--text); color: var(--ink); background: var(--surface); border: 1px solid var(--line); padding: .5rem .8rem; cursor: pointer; border-radius: 3px }
+button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px }
+.stage img { width: 100%; max-width: 900px }
+.stage figure { margin: 0 }
+.wide { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; min-width: 560px }
+th { text-align: left; font-weight: 600; font-size: .84rem; color: var(--soft); padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { padding: .42rem .8rem .42rem 0; border-bottom: 1px solid var(--line); vertical-align: top }
+td.n { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right }
+td .bar { display: block; height: 12px; margin-top: .42em; background: var(--c-bar); border-radius: 0 4px 4px 0 }
+td .bar.fixed { background: var(--c-fixed) }
+td.b { width: 30%; min-width: 130px }
+tr.total td { font-weight: 600 }
+.note { border-top: 1px solid var(--line); padding-top: .9rem; color: var(--soft); font-size: .95rem }
+.note p { max-width: 80ch }
+svg.diagram { width: 100%; height: auto; max-width: 900px; display: block }
+svg.diagram text { font: 500 13px var(--text); fill: var(--ink) }
+svg.diagram .soft { fill: var(--soft) }
+svg.diagram .glass { stroke: var(--sea); stroke-width: 3 }
+svg.diagram .wall { stroke: var(--line); stroke-width: 2; fill: none }
+svg.diagram .man { fill: var(--ink) }
+svg.diagram .ghost { fill: var(--soft); opacity: .55 }
+svg.diagram .ball { fill: var(--c-bar) }
+svg.diagram .path { stroke: var(--c-bar); stroke-width: 2; fill: none; stroke-dasharray: 5 5 }
+</style>
+</head>
+<body>
+<div class="sheet">
+<header class="top">
+  <p class="cap"><a href="./">Back to the loop</a></p><h1>Echo Explained</h1>
+  <p class="lead">A man in a room of black marble and gold throws a glowing ball up and catches it. His reflection does the same, a little late. He goes to the glass, puts his palm on it and waits for the other palm; he leaves just before it comes. Then he turns and throws the ball through the glass. It hits his reflection in the back, and the reflection, still walking away, being late, stumbles, picks the ball up, and the whole thing goes on, a room further on, for ever. This page describes how that 34.5 second loop is made to close, how the man in it was made, rigged and acted, and how every frame of it is traced.</p>
+  <img class="heroimg" src="./notes/hero.jpg" width="1400" height="700" alt="A man in a white T-shirt with his left palm on a pane of glass in a gold arch; on the other side his reflection presses its palm against his; a glowing ball in his other hand lights the black marble room">
+  <dl class="facts">
+    <div><dt>Loop</dt><dd>34.5 s, closes on itself</dd></div>
+    <div><dt>The reflection</dt><dd>3.67 s late, a room on</dd></div>
+    <div><dt>The man</dt><dd>from one photo, 31,289 triangles, 65 bones</dd></div>
+    <div><dt>Acting</dt><dd>41 s from phone video, no suit</dd></div>
+    <div><dt>Rays</dt><dd>up to 12 glasses deep, one a pixel</dd></div>
+    <div><dt>Frame</dt><dd>12 to 13 ms on an M1 Max</dd></div>
+  </dl>
+</header>
+
+<nav aria-label="Contents"><b>Contents</b><ol>
+  <li><a href="#window">A window a loop late</a></li><li><a href="#mirrors">Six later mirrors</a></li><li><a href="#man">The man</a></li><li><a href="#acting">Acting it</a></li><li><a href="#fit">Fitting the room</a></li><li><a href="#trace">The tracer</a></li><li><a href="#light">Light</a></li><li><a href="#frame">One frame, timed</a></li><li><a href="#checks">How it is checked</a></li><li><a href="#limits">What is not real</a></li>
+</ol></nav>
+
+<main>
+<section id="window">
+  <h2>A window a loop late</h2>
+  <p>The glass in front of him looks like a mirror and is not one. It is a window into the next room, and the next room is this same room moved one room along, and a whole loop late. The glass behind him is the other way: the room behind is the same room a loop early. So through the glass he sees himself, the same man, but in that room it is 34.5 seconds earlier.</p>
+  <p>That alone would show him from behind, walking away. What makes it read as a reflection is the past: for every moment before the loop begins, the room is the mirror image (z to −z, left for right) of the room 3.67 seconds before the loop ends. The man through the glass is then, exactly, his own mirror image delayed by 3.67 seconds, and stays so until the ball goes through the glass. That is the one thing a mirror cannot do, and it is what the story is about.</p>
+  <figure>
+    <svg class="diagram" viewBox="0 0 900 250" role="img" aria-label="Three rooms in a row seen from above. In the middle room the man throws the ball forward through the glass into the next room, where his reflection is walking away; behind, the room before shows him a loop earlier">
+      <rect class="wall" x="20" y="40" width="270" height="170"/><rect class="wall" x="315" y="40" width="270" height="170"/><rect class="wall" x="610" y="40" width="270" height="170"/>
+      <line class="glass" x1="300" y1="70" x2="300" y2="180"/><line class="glass" x1="597" y1="70" x2="597" y2="180"/>
+      <text x="155" y="28" text-anchor="middle" class="soft">the room behind: t + T</text>
+      <text x="450" y="28" text-anchor="middle">his room: t</text>
+      <text x="745" y="28" text-anchor="middle" class="soft">the room in front: t − T</text>
+      <circle class="man" cx="470" cy="125" r="13"/><text x="470" y="160" text-anchor="middle">he throws</text>
+      <circle class="ball" cx="500" cy="120" r="6"/><path class="path" d="M500 120 Q 600 95 700 122"/>
+      <circle class="ghost" cx="715" cy="125" r="13"/><text x="715" y="160" text-anchor="middle" class="soft">his reflection,</text><text x="715" y="176" text-anchor="middle" class="soft">walking away, is hit</text>
+      <circle class="ghost" cx="140" cy="125" r="13"/><text x="140" y="160" text-anchor="middle" class="soft">the man who will</text><text x="140" y="176" text-anchor="middle" class="soft">throw it at him</text>
+      <text x="300" y="228" text-anchor="middle" class="soft">glass</text><text x="597" y="228" text-anchor="middle" class="soft">glass</text>
+    </svg>
+    <figcaption>From above. Each glass leads to the same room a loop away in time. The ball he throws at 33.5 s goes through and hits the man in front, who is living 34.5 seconds earlier, at his own beginning: the hit that starts the loop. Since the man behind does the same to him, he is hit at the start of his own loop by himself.</figcaption>
+  </figure>
+  <p>For the loop to close exactly, the hit has to happen to a reflection, and a reflection is the past mirrored. So at the start of the loop he must stand where his own mirror image stands at the moment he is hit, 3.67 seconds before the end: walking away from the glass, back turned, at the same distance from the far glass as he is then from the near one. Everything else follows from that one condition. The ball he threw comes in from the room behind; the ball his reflection was holding goes out with a flash as the past becomes real.</p>
+  <pre class="eq">room(t)            = his life at t                                   0 ≤ t
+room(t)            = mirror( room(t + T − d) )                       t &lt; 0
+through the glass  = room(t − T),  moved one room on                 T = 34.5 s,  d = 3.67 s
+start of the loop  = mirror( where he is at T − d )                  so the hit is on his back</pre>
+  <p>The delay is how long he holds his palm on the glass, and 0.3 seconds more, so that he leaves just before his reflection’s palm arrives. The ball is in the air for one second. Both are taken from the acting, not chosen.</p>
+</section>
+
+<section id="mirrors">
+  <h2>Six later mirrors</h2>
+  <p>The room is an octagon 8 metres across. Two of its sides are the glasses; the six others are real mirrors in gold frames, tinted, and each shows the room later than the last. A ray that bounces off one carries its own time: it goes on in the room as it was that many seconds ago, so the man it finds is earlier in his life. The six delays step by 1.7 seconds, 1.7 to 5.95, and they grow toward the front glass, so that the mirrors on either side of it, which are always in view, toss the ball only after the reflection in the glass has caught its own.</p>
+  <p>A ray may go through many glasses and mirrors. Each one changes its time, and the man is posed again at that time. Twelve are allowed. The further in, the smaller he is, and the cheaper he is drawn: past four, without shadows, and past eight, as capsules (see <a href="#trace">the tracer</a>).</p>
+</section>
+
+<section id="man">
+  <h2>The man</h2>
+  <p>He is the author, made from a single photo by an image-to-3D model (Meshy): 31,289 triangles with their own colour. He was rigged from scratch: 65 bones of the usual Mixamo names, the joints of the arms, legs and wrists placed at the middle of the mesh’s cross-sections and the shoulders, neck and head by landmarks on its surface; each finger traced back from its tip, the point of the hand farthest from the wrist, along rings of equal distance over the surface, its knuckles placed by the proportions of a hand. The weights are painted by bone heat on a copy of the mesh with its seams welded shut, mapped back, smoothed and kept to four bones a corner. Of the bones, 52 move him: 22 for the body and 30 for the fingers.</p>
+  <p>He is skinned on the GPU every frame, the usual way: each corner of each triangle follows up to four bones, by its weights. A compute pass does it nine times a frame, once for the moment the eye is at and once for each of the eight glasses and mirrors, since each shows him at another time. The tracer needs a tree of boxes to find him fast; it is built once, at rest, by surface area, 21,467 boxes in 21 levels, and after skinning each box is refitted round what it holds, level by level from the leaves, in nine more passes.</p>
+  <p>Deeper than one glass, where he is small, he is not skinned at all. Up to eight glasses in, he is cut into 22 rigid pieces, a piece for each body bone, with its own tree of boxes, and a ray is turned into each piece’s own frame instead. The joints overlap a little so that nothing cracks.</p>
+  <p>His shadows and the shade under him come from 17 capsules laid along his bones, not from the mesh: a ray to a light is tested against capsules, a tenth of the cost of testing it against triangles, with a soft edge by how wide the light is from there.</p>
+</section>
+
+<section id="acting">
+  <h2>Acting it</h2>
+  <p>He is acted by the author, filmed on a phone in a corridor and at home, with no suit or markers. The story was cut into takes that each end and begin in a held pose. Each take is run through GVHMR, which finds a whole body’s pose, and its path over the floor, for every frame of one ordinary video; it has to be told the lens’s real focal length (26 mm for the main camera, 13 for the wide one), or the walks come out a third too long. Takes are joined where two poses match best, as he stops on his spot and inside the palm hold: the next take is turned and moved onto the last, a little more turn chosen so that the loop closes, and the two are blended over 0.8 seconds. The joined motion is carried onto his own skeleton and cleaned: the floor levelled, every step heel, flat, toe-off with the foot on the floor pinned by leg IK, the palm locked to the glass for the whole press. The result is one 41 second animation with the moments of the story marked in it: the hit, the pick-up, the toss and the catch, the palm on the glass, the throw.</p>
+  <figure>
+    <iframe src="./rig.html" title="The rig viewer: the character on his skeleton playing a take, the phone video in the corner, GVHMR’s joints beside him" loading="lazy" style="width:100%;aspect-ratio:16/10;border:1px solid var(--line);border-radius:6px;background:#0c0b0a;display:block"></iframe>
+    <figcaption>The viewer the rigging was done in, live: he plays a take on his own skeleton, the phone video it came from in the corner, and beside him, in yellow, the joints GVHMR found before any cleaning. Turn and zoom it; click him to see which bone moves the skin there. The take list has the leave, glance and throw (IMG_0876, the kitchen) and the whole joined performance. <a href="./rig.html">On its own page</a>.</figcaption>
+  </figure>
+  <figure>
+    <video src="./notes/acted.mp4" width="1280" height="720" autoplay muted loop playsinline controls aria-label="Left: the author in a corridor, filmed on a phone, walking, picking up a ball and tossing it. Right: the same seconds in the marble room"></video>
+    <figcaption>The opening of the loop, as filmed (left) and as it plays (right): hit in the back, a stumble, a glance back at the glass behind, the walk to the ball, the pick-up, and the toss.</figcaption>
+  </figure>
+  <p>The page plays that animation as it is. A few things are laid over it, all small:</p>
+  <ul>
+    <li>the right hand reaches the last few centimetres to the ball as he picks it up;</li>
+    <li>the left palm is held flat on the glass from the moment he touches it until he leaves;</li>
+    <li>his head is turned, at 60 per cent, toward what the story wants him to look at, his reflection or the ball, except while he looks back over his shoulder;</li>
+    <li>his fingers curl round the ball and lie flat on the glass, since the video gives no fingers;</li>
+    <li>for a quarter of a second at the start of the loop his pose is blended from his mirror image’s.</li>
+  </ul>
+  <p>The ball is not acted, only imagined, so it is placed. Its bounce and roll after the hit are searched for so that it comes to rest exactly under his right hand when it goes down for it; it leaves his hand when he tosses it and falls back into the hand where it is when he catches; it is thrown from his hand at the release and goes, in one second, to his reflection’s back.</p>
+</section>
+
+<section id="fit">
+  <h2>Fitting the room</h2>
+  <p>The take is put down once. It is turned and moved so that his left palm is on the glass at the moment he touches it, and turned, within 30 degrees of facing the glass square, so that where he stands at the hit is nearest the mirror of where he is a loop later. The floor marks for the filming came from the same rule, worked backwards: in a room of 4 metres from the middle to each glass, the hit had to be 6.9 metres from the glass, on the line he walks back on, so the opening was shot in a corridor. It lands 0.42 metres from where the loop needs it; that difference is faded out during the stumble after the hit, before he walks anywhere.</p>
+  <p>Two things made the first takes play worse than they were acted, and both were in the page, not in the takes:</p>
+  <ul>
+    <li><b>His size.</b> Characters on the page were scaled so that their legs were 0.9 metres long, the size the story was first laid out for. His are 0.72, so he stood 2.15 metres tall and every step he took was 21 per cent longer than he took it. A character made at life size, in metres, is now kept at its size.</li>
+    <li><b>His rest pose.</b> Clips are given as turns from a T pose. The page made its own T of him, straightening the legs and the forearms its own way; the animation was made from a slightly different T, so every pose was 5 to 12 degrees off at the legs and arms. An animation made on this very skeleton is now played from that skeleton’s own rest. With that, the page reproduces the animation file bone for bone, within half a degree.</li>
+  </ul>
+</section>
+
+<section id="trace">
+  <h2>The tracer</h2>
+  <p>Nothing is rasterised. Every pixel is a ray, written straight in WGSL on WebGPU, traced the old way, a chain: it hits something, the surface is lit there with rays to the lights, and if the surface is glass, a mirror, polished gold or polished marble, the ray goes on, its colour carried down by how much each surface passes on. three.js only loads the files.</p>
+  <div class="wide"><table>
+    <thead><tr><th>A ray meets</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>the glass in front or behind</td><td>goes straight on into the next room, one room along and a loop late or early; leaves a little light on the glass for a palm print or a ripple</td></tr>
+      <tr><td>a side mirror</td><td>reflects, tinted, and goes back in time by that mirror’s delay; he is posed again for it</td></tr>
+      <tr><td>a gold frame or a marble wall</td><td>is lit there, and reflects once or twice more, then stops</td></tr>
+      <tr><td>the floor</td><td>is lit, and reflects by how polished it is and the angle</td></tr>
+      <tr><td>him</td><td>is lit and stops: the skinned mesh up to one glass deep, rigid pieces up to eight, capsules beyond</td></tr>
+      <tr><td>a ball</td><td>takes its glow and stops</td></tr>
+    </tbody></table></div>
+  <p>The marble’s veins were sixteen noise lookups per hit; they are worked out once into textures at load. Each pixel is traced at 0.85 of screen resolution, smoothed (FXAA) and brought up with a sharp cubic filter that is kept from ringing. The biggest win was not any of these but one line: lists of capsules and bones kept in a private array in the shader cost a third of the frame on Apple’s GPUs; read where they are used instead, they cost nothing.</p>
+</section>
+
+<section id="light">
+  <h2>Light</h2>
+  <p>There are three lights: the skylight, a disc in the ceiling whose shaft is drawn through dusty air; the ball; and, through the glasses, the balls in the rooms on either side. The marble, black with gold veins, needs a lot of light to be seen at all, and that much light on a white T-shirt is several times white, so a few things are made to suit the picture rather than physics:</p>
+  <div class="two">
+    <figure><img src="./notes/ball-before.jpg" width="800" height="1000" alt="He holds the glowing ball at his hip; the whole side of his shirt next to it is flat white"><figcaption>The ball, before: as bright on him as on the marble, and a point. The side of the shirt is one white.</figcaption></figure>
+    <figure><img src="./notes/ball-after.jpg" width="800" height="1000" alt="The same moment: the shirt keeps its folds, brightest next to the ball and falling off from it"><figcaption>Now: a round light, and four tenths as strong on him. The shirt keeps its folds.</figcaption></figure>
+    <figure><img src="./notes/back-before.jpg" width="800" height="1000" alt="From behind: a grey band runs down the middle of his white shirt"><figcaption>His back, before: the capsule of his trunk stood out through the shirt and shaded it.</figcaption></figure>
+    <figure><img src="./notes/back-after.jpg" width="800" height="1000" alt="From behind: the shirt is evenly lit"><figcaption>Now: a capsule does not shade the skin it stands for.</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>The ball is a round light.</b> Close to it, it is wide in the sky of whatever it lights, so its light comes round a curve instead of stopping at a hard edge (the cosine over a sphere, in Karis’s fit). On him, it gives four tenths of what it gives the room.</li>
+    <li><b>His own capsules do not shade him.</b> The capsule for his trunk lies along joints that sit near his back, and stood out through the shirt; any point inside a capsule is now not shadowed by it.</li>
+    <li><b>The floor gives the ball back.</b> A copy of each ball under the polished floor lights him and the walls from below, at the floor’s reflectance, a quarter.</li>
+    <li><b>A palm print is mist.</b> It is lit from all round, so his body passing between it and the ball does not shadow it, and it fades over five seconds once the hand is off.</li>
+    <li><b>The air can glow.</b> The ball’s light scattered by the room’s haze along each ray is an arctangent, so it costs nothing to add; it is a switch in the panel, off.</li>
+  </ul>
+  <p>The picture is drawn in linear light and brought down by the usual filmic curve (Narkowicz’s fit of ACES), with a little bloom, grain and vignette.</p>
+</section>
+
+<section id="frame">
+  <h2>One frame, timed</h2>
+  <p>At 1512 × 900 at twice the pixel density, on an M1 Max, the best of three runs over eight moments of the loop. Each line is the frame with that one thing taken away.</p>
+  <div class="wide"><table>
+    <thead><tr><th>Without</th><th>Saves</th><th class="b"></th></tr></thead>
+    <tbody>
+      <tr class="total"><td>The whole frame</td><td class="n">11.4 to 12.3 ms</td><td class="b"><span class="bar" style="width:100%"></span></td></tr>
+      <tr><td>Pixels at 1.0 of the screen instead of 0.85</td><td class="n">costs 3.1 ms</td><td class="b"><span class="bar fixed" style="width:26%"></span></td></tr>
+      <tr><td>The skylight’s shaft</td><td class="n">0.6 ms</td><td class="b"><span class="bar" style="width:5%"></span></td></tr>
+      <tr><td>The side mirrors mirroring</td><td class="n">0.5 ms</td><td class="b"><span class="bar" style="width:4%"></span></td></tr>
+      <tr><td>The mesh two glasses deep instead of one</td><td class="n">costs 0.2 ms</td><td class="b"><span class="bar fixed" style="width:2%"></span></td></tr>
+      <tr><td>The ball in the air, the floor’s bounce</td><td class="n">0.1 ms each</td><td class="b"><span class="bar" style="width:1%"></span></td></tr>
+      <tr><td>Skinning (rigid pieces everywhere instead)</td><td class="n">costs 3.3 ms</td><td class="b"><span class="bar fixed" style="width:27%"></span></td></tr>
+    </tbody></table></div>
+  <p class="cap">Skinning is cheaper than the rigid pieces up close: one tree of boxes for the whole man is quicker to go through than twenty-two.</p>
+</section>
+
+<section id="checks">
+  <h2>How it is checked</h2>
+  <ul>
+    <li><b>Against the file.</b> The lean of his trunk in every walk, read from the animation file by three.js’s own player and from the page, is compared; they agree within half a degree.</li>
+    <li><b>His feet.</b> How fast the slower foot moves, every half second; in a walk one foot is still. What is left is the video’s own.</li>
+    <li><b>Pops.</b> Every bone’s angular acceleration over the loop, to find a frame where something jumps.</li>
+    <li><b>The seam.</b> The last frame of the loop against the first.</li>
+    <li><b>The picture, before the number.</b> Every change is looked at, close up, before its time is believed.</li>
+  </ul>
+</section>
+
+<section id="limits">
+  <h2>What is not real</h2>
+  <ul>
+    <li>The glass in front is not a mirror, and the man in it is not a reflection until the ball goes through; nor after.</li>
+    <li>The ball was not there when it was filmed. Its path is placed so his hands meet it.</li>
+    <li>He was made from one photo, so his back and the soles of his shoes are the model’s guess.</li>
+    <li>His fingers are posed, not acted.</li>
+    <li>His shadows are capsules, not his shape.</li>
+    <li>He is rigid pieces from two glasses in, and capsules from nine.</li>
+    <li>The ball gives him less light than it gives the room.</li>
+    <li>One ray a pixel; no light bounces but off the glass, the mirrors, the gold and the floor.</li>
+  </ul>
+  <div class="note"><p>Made with: Meshy, for the character from a photo; GVHMR, Shen, Pan, Yu, Wang, Bao, Zhou and Peng, <i>World-Grounded Human Motion Recovery via Gravity-View Coordinates</i> (2024), for the motion from video; SMPL, Loper, Mahmood, Romero, Pons-Moll and Black (2015), the body it recovers; three.js, for loading the files; Turner Whitted, <i>An Improved Illumination Model for Shaded Display</i> (1980), the kind of tracer; Brian Karis, <i>Real Shading in Unreal Engine 4</i> (2013), for a round light’s wrap; Krzysztof Narkowicz’s fit of ACES; Timothy Lottes, FXAA.</p></div>
+</section>
+</main>
+</div>
+<script>
+// a row of buttons for each set of pictures, one shown at a time
+for (const tabs of document.querySelectorAll("[data-tabs]")) {
+  const figures = [...document.querySelectorAll(`[data-stage="${tabs.dataset.tabs}"] > figure`)];
+  const show = (k) => {
+    figures.forEach((f, i) => (f.hidden = i !== k));
+    [...tabs.children].forEach((b, i) => b.setAttribute("aria-selected", String(i === k)));
+  };
+  figures.forEach((f, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.textContent = f.dataset.name;
+    b.addEventListener("click", () => show(i));
+    tabs.append(b);
+  });
+  show(0);
+}
+</script>
+</body>
+</html>

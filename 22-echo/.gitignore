@@ -1,0 +1,40 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+process
+output
+timelapse
+
+# earlier characters the picker offers while working (153 MB); the page and the build use only akella3.glb
+akella1.glb
+akella2.glb
+akella3_v1_backup.glb
+# akella3 as it came, before it was cut to what the tracer reads and packed (tools: see README)
+akella3_full.glb
+akella_rig1.glb
+akella_rig2.glb
+akella_walking.glb
+person.glb
+swimsuit.glb

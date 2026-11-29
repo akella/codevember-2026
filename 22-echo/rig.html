@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Echo · the rig</title>
+  <link rel="stylesheet" href="./src/rig/rig.css" />
+</head>
+<body>
+  <main id="stage">
+    <video id="ref" muted playsinline loop></video>
+    <aside id="panel">
+      <div class="row"><select id="take" aria-label="Take"></select></div>
+      <div class="row">
+        <button id="play" title="space" aria-label="Play or pause">❚❚</button>
+        <input id="scrub" type="range" min="0" max="1" step="0.0001" value="0" aria-label="Time" />
+        <span id="time">0.0 s</span>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="vid" checked /> video</label>
+        <label><input type="checkbox" id="skel" checked /> skeleton</label>
+        <label><input type="checkbox" id="ovl" checked /> GVHMR joints</label>
+        <label><input type="checkbox" id="weights" /> weights</label>
+        <label><input type="checkbox" id="wire" /> wireframe</label>
+        <label><input type="checkbox" id="follow" checked /> follow</label>
+        <label>speed <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option></select></label>
+      </div>
+      <div class="row" id="boneRow" hidden><select id="bone" aria-label="Bone"></select></div>
+      <p id="notes"></p>
+      <p class="hint">Drag to turn, right-drag to move, scroll to zoom. Click him to see the weights of the bone there.</p>
+    </aside>
+    <div id="status"></div>
+  </main>
+  <script type="module" src="./src/rig/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+[
+ {
+  "id": "T4",
+  "title": "T4 \u00b7 leave \u2192 glance \u2192 throw (IMG_0876)",
+  "subtitle": "palm down, turn, walk away, glance back, underhand throw",
+  "model": "rig/T4.glb",
+  "video": "rig/T4_30.mp4",
+  "overlay": "rig/T4_smpl_joints.json",
+  "clip": "GVHMR_T4",
+  "notes": "Ultra-wide lens (2.22 mm = 13 mm eq.) \u2192 --f_mm 13. With GVHMR's default (43 mm) the walk came out 34% longer (3.47 m vs 2.59 m).\nKeypoints 0.85\u20130.94, no weak frames. LEFT palm on the 'glass' (camera) frames 0\u201388, hand-locked.\nBeats: lower the palm, turn away, walk, glance back over the shoulder (~f160), turn around (~f200), wind up (~f240), underhand throw \u2014 right wrist peaks 5.4 m/s at hip height (f258), follow-through toward the glass.\nSteps 7/8 heel-first; knees \u226415\u00b0/frame."
+ },
+ {
+  "id": "echo_perf",
+  "title": "\u2605 GV Echo \u00b7 stitched performance",
+  "subtitle": "T1 (IMG_0902, walking glance back) \u2192 T2c \u2192 T4, 1231 frames (41.0 s) \u2014 fits apothem 4",
+  "model": "rig/echo_perf.glb",
+  "video": "rig/echo_perf_30.mp4",
+  "overlay": "rig/echo_perf_smpl_joints.json",
+  "clip": "GV_Echo",
+  "notes": "Takes: IMG_0902 (corridor: walk in, hit at 8.8 m from the camera, stumble, look back, pick-up, walk to the spot with a glance back over the RIGHT shoulder, 91\u00b0 head vs hips, arrive at 3.2 m) \u2192 IMG_0882 from its first frame (toss 1.0 s, watch, curious tilt, walk to the glass, LEFT palm) \u2192 IMG_0876 from frame 26 (leave, glance, turn, underhand throw).\nSeam 1 turns him 21\u00b0 toward the glass as he stands (0.8 s forward blend). Loop fit at apothem 4.0: hit 0.13 m long, 0.00 m to the side (exact fit 4.07). Delay 3.67 s, ball up 1.02 s, throw flight 1.0 s.\nBeats (clip s): hit 5.67, look 7.57, toBall 8.43, pick 9.93, grab 10.57, toSpot 11.23, ack 15.10, stand 17.80, toss 18.78, caught 19.80, curious 24.20, toGlass0 26.37, toGlass1 30.13, press 30.23, leave 33.60, back0 33.97, back1 36.93, glance 35.83, turn2 36.93, throw0 38.87, throw 39.20, after 40.20"
+ }
+]
