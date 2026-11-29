@@ -156,7 +156,11 @@ const sketch: Sketch<"webgpu"> = async ({ wrap, canvas }) => {
     import.meta.hot.accept(() => wrap.hotReload());
   }
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" });
-  if (!adapter) throw new Error("WebGPU is not available");
+  if (!adapter) {
+    const note = document.getElementById("loaderNote");
+    if (note) note.textContent = "this needs WebGPU: Chrome, Edge or Safari 26";
+    throw new Error("WebGPU is not available");
+  }
   // (the tracer reads nine storage buffers, one more than a device gets by default)
   const want = (k: string) => (k in adapter.limits ? { [k]: (adapter.limits as unknown as Record<string, number>)[k] } : {});
   const device = await adapter.requestDevice({ requiredLimits: { ...want("maxStorageBuffersPerShaderStage"), ...want("maxStorageBuffersInFragmentStage") } });
@@ -702,6 +706,13 @@ const sketch: Sketch<"webgpu"> = async ({ wrap, canvas }) => {
     device.queue.submit([encoder.finish()]);
     state.frame++;
     stats.update();
+    // the loader (in the page) goes once the first picture is done on the card
+    if (state.frame === 1)
+      device.queue.onSubmittedWorkDone().then(() => {
+        const l = document.getElementById("loader");
+        l?.classList.add("done");
+        setTimeout(() => l?.remove(), 1600);
+      });
   };
   wrap.resize = () => {};
   wrap.unload = () => {

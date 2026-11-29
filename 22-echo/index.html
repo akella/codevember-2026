@@ -37,9 +37,166 @@
       .links a:hover {
         color: #f0dcb4;
       }
+      /* What shows till the first picture is on the screen: the ball tossed and caught, and through an arch of
+         glass its echo doing the same a little late, both given back by the floor, over the word. In the page
+         itself, so it is there before any script is; only transforms and opacity move, and those go on while the
+         page builds its shaders. A div straight under body, so the film and shot tools hide it too. */
+      #loader {
+        --T: 2.4s; /* a toss */
+        --late: 0.55s; /* the echo's delay */
+        --gold: 214, 170, 104;
+        position: fixed;
+        inset: 0;
+        z-index: 20000; /* (over the panel and the counter) */
+        display: grid;
+        place-items: center;
+        background: radial-gradient(ellipse 60% 55% at 50% 46%, #15110c 0%, #070605 55%, #000 100%);
+        transition: opacity 1.2s ease 0.15s;
+      }
+      #loader.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #loader .stage {
+        position: relative;
+        width: 240px;
+        height: 330px;
+      }
+      /* the glass: a tall arch, gold edged, a little dark inside */
+      #loader .arch {
+        position: absolute;
+        left: 108px;
+        bottom: 140px;
+        width: 92px;
+        height: 168px;
+        border: 1px solid rgba(var(--gold), 0.55);
+        border-bottom: none;
+        border-radius: 46px 46px 0 0;
+        background: linear-gradient(rgba(40, 32, 22, 0.35), rgba(10, 8, 6, 0.6));
+        box-shadow: inset 0 0 18px rgba(var(--gold), 0.08), 0 0 22px rgba(var(--gold), 0.06);
+      }
+      #loader .arch::before {
+        /* (a second arch further in, as the glass shows rooms beyond) */
+        content: "";
+        position: absolute;
+        inset: 22px 18px 0;
+        border: 1px solid rgba(var(--gold), 0.18);
+        border-bottom: none;
+        border-radius: 28px 28px 0 0;
+      }
+      /* the floor, black and polished: a line of gold light, and below it everything again, dimmer */
+      #loader .floor {
+        position: absolute;
+        left: -20px;
+        right: -20px;
+        bottom: 139px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(var(--gold), 0.5) 30%, rgba(var(--gold), 0.5) 70%, transparent);
+      }
+      #loader .ball {
+        position: absolute;
+        bottom: 144px;
+        width: 12px;
+        height: 12px;
+        margin-left: -6px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 45% 40%, #fff 0%, #fff4dc 35%, #ffd38a 70%, #e6a24a 100%);
+        box-shadow: 0 0 10px 2px rgba(255, 214, 140, 0.85), 0 0 34px 8px rgba(255, 170, 70, 0.35), 0 0 80px 20px rgba(255, 150, 50, 0.12);
+        animation: toss var(--T) infinite;
+      }
+      #loader .ball.here {
+        left: 62px;
+      }
+      /* the echo, behind the glass: further, so smaller and dimmer, and late */
+      #loader .ball.there {
+        left: 154px;
+        bottom: 150px;
+        opacity: 0.7;
+        scale: 0.72;
+        filter: blur(0.4px);
+        animation-delay: var(--late);
+      }
+      #loader .mirror {
+        position: absolute;
+        inset: 0;
+        transform-origin: 50% 190px; /* (the floor line) */
+        transform: scaleY(-1);
+        opacity: 0.3;
+        filter: blur(1.5px);
+        /* (only the first of it below the floor, gone before the word) */
+        -webkit-mask-image: linear-gradient(to top, transparent 42%, #000 42.5%, transparent 64%);
+        mask-image: linear-gradient(to top, transparent 42%, #000 42.5%, transparent 64%);
+      }
+      /* up slowing, down quickening, a short hold in the hand */
+      @keyframes toss {
+        0% {
+          transform: translateY(0);
+          animation-timing-function: cubic-bezier(0.33, 0.66, 0.66, 1);
+        }
+        38% {
+          transform: translateY(-118px);
+          animation-timing-function: cubic-bezier(0.33, 0, 0.66, 0.33);
+        }
+        76%,
+        100% {
+          transform: translateY(0);
+        }
+      }
+      #loader .word {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 8px;
+        text-align: center;
+        padding-left: 0.5em; /* (letter-spacing leaves room after the last letter only) */
+        font: 400 22px/1 "Didot", "Bodoni 72", "Bodoni MT", Georgia, serif;
+        letter-spacing: 0.5em;
+        color: rgba(var(--gold), 0.78);
+        animation: breathe var(--T) ease-in-out infinite;
+      }
+      #loader .word small {
+        display: block;
+        margin-top: 12px;
+        font: 11px/1.3 ui-sans-serif, system-ui, -apple-system, sans-serif;
+        letter-spacing: 0.24em;
+        color: rgba(237, 222, 196, 0.38);
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          opacity: 0.7;
+        }
+        38% {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loader .ball,
+        #loader .word {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
+    <div id="loader" aria-live="polite">
+      <div class="stage">
+        <div class="arch"></div>
+        <div class="floor"></div>
+        <div class="ball here"></div>
+        <div class="ball there"></div>
+        <div class="mirror" aria-hidden="true">
+          <div class="arch"></div>
+          <div class="ball here"></div>
+          <div class="ball there"></div>
+        </div>
+        <div class="word">echo<small id="loaderNote">loading</small></div>
+      </div>
+    </div>
+    <script>
+      // (said at once, rather than a loader that never ends)
+      if (!navigator.gpu) document.getElementById("loaderNote").textContent = "this needs WebGPU: Chrome, Edge or Safari 26";
+    </script>
     <div class="links"><a href="./notes.html">how it works</a></div>
     <script type="module" src="./src/person/index.ts"></script>
   </body>
