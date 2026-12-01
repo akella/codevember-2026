@@ -42,7 +42,20 @@ pages.forEach(([file, name, about], i) => {
   nav.appendChild(a);
 });
 document.body.appendChild(nav);
+// "how it works", at the top where it is seen first (the gallery footer is at the bottom left)
+const how = Object.assign(document.createElement("a"), { id: "how", href: "./notes.html", textContent: "how it works →" });
+const howStyle = document.createElement("style");
+howStyle.textContent = `
+#how{position:fixed;right:10px;top:10px;z-index:20;font:12px/1.2 ui-monospace,Menlo,monospace;color:#dcf1e6;text-decoration:none;
+  background:rgba(8,14,18,.66);padding:7px 11px;border-radius:6px;backdrop-filter:blur(4px)}
+#how:hover{color:#fcbe4b}
+#how.hide{display:none}`;
+document.head.appendChild(howStyle);
+if (here !== "notes.html") document.body.appendChild(how);
 addEventListener("keydown", (e) => {
-  if (e.key === "h" && !(e.target instanceof HTMLInputElement)) nav.classList.toggle("hide");
+  if (e.key === "h" && !(e.target instanceof HTMLInputElement)) {
+    nav.classList.toggle("hide");
+    how.classList.toggle("hide");
+  }
 });
 export {};

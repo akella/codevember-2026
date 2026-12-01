@@ -48,8 +48,6 @@ import { surfaceOutput } from "./shared";
 const SIZE = 1.5;
 /** How far ahead of the lava's front it keeps, in radians along the spiral. */
 const LEAD = 0.62;
-/** Half-width, in radians, of the stretch around a notch it clears in a leap. */
-const JUMP = 0.3;
 /**
  * Strides per second. The lava is slow, so this is a lope, not a sprint: at
  * this rate one stride covers about as much wall as a fox this size would,
@@ -62,33 +60,97 @@ const STRIDE = 1;
  * The run is this stretch of it, in seconds; it repeats exactly.
  */
 const RUN = { from: 10.96875, length: 41 / 32 };
-/** The moment of the run (0..1 through a stride) held in mid-leap. */
-const LEAP = 0.86;
+/** Strides per radian of wall: its stride follows the ground it covers. */
+const STRIDES_PER_RADIAN = Math.round(STRIDE * LOOP.seconds) / PERIOD;
 
-/** Where its feet are at angle `t`: on the wall, or in the air over a notch. */
-function footing(t: number) {
+/**
+ * The leap over a notch.
+ *
+ * A jump only looks like one if it is over quickly: an arc that high lasts
+ * about half a second, however wide the gap. So the fox does not keep its
+ * steady pace through a notch. It gives a little ground on the way in, covers
+ * the gap at a bound, and makes the ground back up on the way out; averaged
+ * over the whole stretch it has kept its place ahead of the lava.
+ *
+ * Nor is it posed for the jump: it runs into it. The run already holds a
+ * leap (hind legs drive, all four leave the ground with the body at full
+ * stretch, the front paws come down first), so its strides are shortened or
+ * lengthened on the approach until the drive off the hind legs falls exactly
+ * on the lip, the stretch is drawn out over the gap, and it lands running.
+ */
+const LEAP = {
+  /** Radians of wall it clears: the notch, lip to lip. */
+  span: 0.36,
+  /** ...in the time its steady pace would cover this many (about 0.6 s). */
+  air: 0.235,
+  /** Radians either side of the notch over which it adjusts for the jump. */
+  reach: 0.75,
+  /** How high the arc rises, on the scale-1 turn. */
+  height: 0.48,
+  /** How much of the arc's slope its body takes on (1 = points along it). */
+  pitch: 0.35,
+  /** The moments of a stride (0..1) when the hind feet leave the ground... */
+  pushOff: 0.33,
+  /** ...and when the front paws meet it again. */
+  touchDown: 0.55,
+};
+
+const frac = (x: number) => x - Math.floor(x);
+/** `x` moved by a whole number, to within half of zero. */
+const nearZero = (x: number) => x - Math.round(x);
+const ease = (k: number) => k * k * (3 - 2 * k);
+
+/**
+ * Where the fox is when its steady pace would have it at angle `at`: the
+ * angle it has actually reached, how high its feet are (`h`; `lean` is the
+ * height its heading follows), and where it is in its stride.
+ */
+function running(at: number) {
   const s = P.hw - P.wallT / 2;
-  let nearest = Infinity;
-  let notch = 0;
+  let x = Infinity; // how far past the nearest notch, at a steady pace
   for (const f of FALL_TS) {
-    const dt = wrap(t - f);
-    if (Math.abs(dt) < Math.abs(nearest)) {
-      nearest = dt;
-      notch = t - dt;
-    }
+    const d = wrap(at - f);
+    if (Math.abs(d) < Math.abs(x)) x = d;
   }
-  if (Math.abs(nearest) >= JUMP) return { s, h: wallHeight(t) + 0.01, air: 0 };
-  // take off from the wall on one side of the gap, land on it on the other
-  const x = nearest / JUMP;
-  return {
+  const notch = at - x;
+  const a = LEAP.air / 2;
+  const b = LEAP.span / 2;
+  const onWall = (t: number) => ({
+    t,
     s,
-    h:
-      lerp(wallHeight(notch - JUMP), wallHeight(notch + JUMP), (x + 1) / 2) +
-      0.55 * (1 - x * x) +
-      0.01,
-    // 0 on the wall .. 1 at the top of the leap, eased at take-off and landing
-    air: Math.min(1, (1 - Math.abs(x)) * 4),
-  };
+    h: wallHeight(t) + 0.01,
+    lean: wallHeight(t) + 0.01,
+    stride: frac(STRIDES_PER_RADIAN * t),
+  });
+  if (Math.abs(x) >= LEAP.reach) return onWall(at);
+
+  if (Math.abs(x) <= a) {
+    // in the air: from one lip to the other, on a parabola
+    const u = (x + a) / (2 * a);
+    const level = lerp(wallHeight(notch - b), wallHeight(notch + b), u) + 0.01;
+    const arc = LEAP.height * 4 * u * (1 - u);
+    return {
+      t: notch + (u * 2 - 1) * b,
+      s,
+      h: level + arc,
+      // A leaping animal does not point along its path like an arrow: it
+      // tips up a little off the lip and down a little into the landing.
+      // This is the height its heading is taken from, a flattened arc.
+      lean: level + arc * LEAP.pitch,
+      stride: lerp(LEAP.pushOff, LEAP.touchDown, u),
+    };
+  }
+
+  // on the wall, either side of the leap: a little slower than its steady
+  // pace, with its stride shifted to meet the leap. `near` runs from 0 at
+  // the edge of the stretch to 1 at the lip.
+  const side = Math.sign(x);
+  const near = 1 - (Math.abs(x) - a) / (LEAP.reach - a);
+  const there = onWall(notch + side * lerp(LEAP.reach, b, near));
+  const lip = STRIDES_PER_RADIAN * (notch + side * b);
+  const wanted = side < 0 ? LEAP.pushOff : LEAP.touchDown;
+  there.stride = frac(there.stride + nearZero(wanted - lip) * ease(near));
+  return there;
 }
 
 /** The scene's material, with the model's markings read off its texture. */
@@ -114,8 +176,7 @@ function furMaterial(markings: Texture) {
 
 /**
  * One fox: the rigged model, stood on y = 0, facing +x, one unit long, with
- * a way to pose it. `stride` is the phase of the run (0..1), `air` is
- * 0 on the ground .. 1 at full stretch in a leap.
+ * a way to pose it: `stride` is the phase of the run, 0..1.
  */
 function buildFox(source: Object3D, clipSource: any, placement: Matrix4) {
   const model = cloneRigged(source);
@@ -126,14 +187,9 @@ function buildFox(source: Object3D, clipSource: any, placement: Matrix4) {
   fox.add(stand);
 
   const mixer = new AnimationMixer(model);
-  // the same take twice: once running, once held at the stretch of a leap
   const run = mixer.clipAction(clipSource);
-  const leap = mixer.clipAction(clipSource.clone());
-  for (const action of [run, leap]) {
-    action.setLoop(LoopRepeat, Infinity);
-    action.play();
-  }
-  leap.time = RUN.from + LEAP * RUN.length;
+  run.setLoop(LoopRepeat, Infinity);
+  run.play();
 
   const skeletons: SkinnedMesh["skeleton"][] = [];
   model.traverse((o) => {
@@ -141,12 +197,9 @@ function buildFox(source: Object3D, clipSource: any, placement: Matrix4) {
     if (mesh.isSkinnedMesh) skeletons.push(mesh.skeleton);
   });
 
-  const pose = (stride: number, air: number) => {
+  const pose = (stride: number) => {
     run.time = RUN.from + stride * RUN.length;
-    leap.time = RUN.from + LEAP * RUN.length;
-    run.setEffectiveWeight(1 - air);
-    leap.setEffectiveWeight(air);
-    mixer.update(0); // apply the poses as set; time is ours, not the mixer's
+    mixer.update(0); // apply the pose as set; time is ours, not the mixer's
   };
   return { fox, pose, skeletons };
 }
@@ -207,8 +260,6 @@ export async function createRunner() {
   const up = new Vector3();
   const basis = new Matrix4();
   const UP = new Vector3(0, 1, 0);
-  // whole strides and whole changes of pace per loop, so the loop closes
-  const strides = Math.round(STRIDE * LOOP.seconds);
 
   return {
     group,
@@ -227,11 +278,12 @@ export async function createRunner() {
       // it eases off and gets a fright again a few times a loop
       const lead = LEAD + 0.12 * Math.sin(phase * 5 * Math.PI * 2);
       for (const { fox, pose, copy } of foxes) {
-        const t = wave + lead + copy * PERIOD;
-        const foot = footing(t);
-        point(t, foot.s, foot.h, here);
-        const next = footing(t + 0.04);
-        point(t + 0.04, next.s, next.h, ahead);
+        const at = wave + lead + copy * PERIOD;
+        const now = running(at);
+        point(now.t, now.s, now.h, here);
+        const soon = running(at + 0.03);
+        // its heading: towards where it will be, by `lean` and not by `h`
+        point(soon.t, soon.s, soon.lean + now.h - now.lean, ahead);
 
         // face along the path, including the slope of the ramp and the arc
         // of a leap
@@ -241,9 +293,9 @@ export async function createRunner() {
         basis.makeBasis(ahead, up, side);
         fox.quaternion.setFromRotationMatrix(basis);
         fox.position.copy(here);
-        fox.scale.setScalar(SIZE * sigma(t));
+        fox.scale.setScalar(SIZE * sigma(now.t));
 
-        pose((phase * strides) % 1, foot.air);
+        pose(now.stride);
       }
     },
   };

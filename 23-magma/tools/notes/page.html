@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Magma Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: as the other days' notes. Contents stay at the left, one reading column, figures run wider than the text. Dusk teal and lava for its colours, from the scene's own palette. */
+:root {
+  --bg: #eef1ef; --surface: #f8faf8; --ink: #111c24; --soft: #4f5d63; --line: #cfd8d6; --sea: #b4461c; --sand: #1d5c66;
+  --c-bar: #f3852e; --c-fixed: #3b7d56; --air: #e2e8e6;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d151b; --surface: #111c24; --ink: #dcf1e6; --soft: #8fa3a6; --line: #22333d; --sea: #fcbe4b; --sand: #78bdb7;
+  --c-bar: #f3852e; --c-fixed: #6ca468; --air: #15232c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d151b; --surface: #111c24; --ink: #dcf1e6; --soft: #8fa3a6; --line: #22333d; --sea: #fcbe4b; --sand: #78bdb7;
+  --c-bar: #f3852e; --c-fixed: #6ca468; --air: #15232c; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--text); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 5rem }
+img, video { max-width: 100% }
+.px { image-rendering: pixelated }
+.sheet { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 3.5rem }
+header.top { padding-block: 2.5rem 0; grid-column: 1 / -1; display: grid; gap: 1.4rem }
+h1 { font: 700 clamp(2.3rem, 6vw, 4.1rem)/1 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance }
+.lead { font-size: 1.16rem; line-height: 1.55; max-width: 60ch; margin: 0; color: var(--ink) }
+.heroimg { width: 100%; height: auto; display: block }
+h2 { font: 700 clamp(1.55rem, 3vw, 2.05rem)/1.12 var(--display); letter-spacing: -.012em; margin: 0; text-wrap: balance }
+h3 { font: 600 1.08rem/1.3 var(--text); margin: .8rem 0 0 }
+p, ul, ol { margin: 0; max-width: 66ch }
+ul, ol { padding-left: 1.2em; display: grid; gap: .4rem }
+a { color: var(--sea) }
+code, .num { font-family: var(--mono); font-size: .88em }
+code { overflow-wrap: anywhere }
+main { display: grid; gap: 4.5rem; min-width: 0 }
+section { display: grid; gap: 1.1rem; min-width: 0; scroll-margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr) }
+nav { font-size: .93rem }
+nav b { display: block; font: 500 .74rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin-bottom: .6rem }
+nav ol { list-style: none; padding: 0; gap: 0; border-left: 1px solid var(--line) }
+nav a { display: block; padding: .28rem 0 .28rem .9rem; color: var(--soft); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px }
+nav a:hover, nav a:focus-visible { color: var(--ink); border-left-color: var(--sea) }
+@media (min-width: 980px) { .sheet { grid-template-columns: 190px minmax(0, 1fr) } nav { position: sticky; top: calc(1.5rem + env(safe-area-inset-top, 0px)); align-self: start } }
+@media (max-width: 979px) { nav ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border-left: 0 } nav a { padding-left: 0 } }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line); margin: 0 }
+.facts div { padding: .75rem .9rem .75rem 0; border-bottom: 1px solid var(--line) }
+.facts dt { font-size: .84rem; color: var(--soft) } .facts dd { margin: 0; font-weight: 600 }
+figure { margin: .4rem 0; display: grid; gap: .6rem; min-width: 0 }
+figcaption, .cap { font-size: .9rem; line-height: 1.5; color: var(--soft); max-width: 72ch; margin: 0 }
+figure img, figure video { display: block; max-width: 100%; height: auto }
+.eq { font: 400 .9rem/1.7 var(--mono); background: var(--surface); border: 1px solid var(--line); padding: .85rem 1rem; margin: 0; overflow-x: auto; white-space: pre; color: var(--ink) }
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem }
+button { font: 500 .9rem/1.2 var(--text); color: var(--ink); background: var(--surface); border: 1px solid var(--line); padding: .5rem .8rem; cursor: pointer; border-radius: 3px }
+button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px }
+.stage img { width: 100%; max-width: 720px }
+.stage figure { margin: 0 }
+.wide { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; min-width: 520px }
+th { text-align: left; font-weight: 600; font-size: .84rem; color: var(--soft); padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { padding: .42rem .8rem .42rem 0; border-bottom: 1px solid var(--line); vertical-align: top }
+td.n { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right }
+.note { border-top: 1px solid var(--line); padding-top: .9rem; color: var(--soft); font-size: .95rem }
+.note p { max-width: 80ch }
+svg.diagram { width: 100%; height: auto; max-width: 900px; display: block }
+svg.diagram text { font: 500 13px var(--text); fill: var(--ink) }
+svg.diagram .soft { fill: var(--soft) }
+svg.diagram .ring { fill: none; stroke: var(--soft); stroke-width: 1.5; opacity: .55 }
+svg.diagram .ring.built { stroke: var(--sand); stroke-width: 2.5; opacity: 1 }
+svg.diagram .axis { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 4 }
+svg.diagram .arrow { stroke: var(--sea); stroke-width: 2; fill: none }
+svg.diagram .tick { stroke: var(--soft); stroke-width: 1 }
+.ramps { display: grid; grid-template-columns: max-content repeat(6, minmax(22px, 52px)); gap: 3px 3px; align-items: center; font: 400 .8rem/1 var(--mono); color: var(--soft) }
+.ramps span.sw { display: block; height: 26px }
+.ramps span.name { padding-right: .8rem }
+</style>
+</head>
+<body>
+<div class="sheet">
+<header class="top">
+  <p class="cap"><a href="./">Back to the loop</a></p><h1>Magma Explained</h1>
+  <p class="lead">A spiral garden hangs in the dusk: a ramp of mossy stone winding down round an empty middle, a stream along it, palms, ferns and blossom trees on its banks, vines off its edges. Once every three turns a slug of lava comes down the stream. It burns everything it passes and leaves bare scorched stone, and a turn behind it the green has grown back. A fox runs ahead of it along the wall. The view pulls away and down, for ever, and after 48 seconds it is exactly where it began. Every pixel on screen is one colour of a small palette, decided pixel by pixel from a 3D scene. This page describes how.</p>
+  <img class="heroimg px" src="./notes/hero.png" width="1024" height="512" alt="Pixel art: a turn of a stone spiral ramp; lava floods its channel and pours off the edge in a bright column; a pink blossom tree and palms stand on the turns, burning leaves fly up as sparks">
+  <dl class="facts">
+    <div><dt>Loop</dt><dd>48 s, closes on itself</dd></div>
+    <div><dt>Picture</dt><dd>about 240 rows of art pixels</dd></div>
+    <div><dt>Palette</dt><dd>16 ramps of 6, 96 colours</dd></div>
+    <div><dt>Built</dt><dd>3 turns, drawn 7 times</dd></div>
+    <div><dt>Leaves</dt><dd>27,140 that can burn</dd></div>
+    <div><dt>Frame</dt><dd>60 fps on an M1 Max</dd></div>
+  </dl>
+</header>
+
+<nav aria-label="Contents"><b>Contents</b><ol>
+  <li><a href="#spiral">A spiral without an end</a></li><li><a href="#hold">Holding still</a></li><li><a href="#light">Light is a number</a></li><li><a href="#palette">Sixteen ramps</a></li><li><a href="#pixel">One art pixel</a></li><li><a href="#dither">Dots on the stone</a></li><li><a href="#wave">The wave</a></li><li><a href="#sparks">Leaves into sparks</a></li><li><a href="#fox">The fox and the petals</a></li><li><a href="#checks">How it is checked</a></li><li><a href="#credits">Made with</a></li>
+</ol></nav>
+
+<main>
+<section id="spiral">
+  <h2>A spiral without an end</h2>
+  <p>The ramp is a helix on a cone. Each turn is the turn above it made 1.14 times bigger about one point, the cone’s apex, high above the frame. So making the whole thing smaller by that much, towards the apex, moves every turn exactly onto the one above it. Done three turns’ worth, a factor of 1.48, every turn lands three turns up.</p>
+  <p>That is what lets the view pull away for ever. Only three turns are built: one period, with its stone, stream, plants and vines. It is drawn seven times, each copy 1.48 times the size of the one above, so the stack reaches out of the frame at both ends. Over one loop the whole stack shrinks by 1.48 towards the apex, which looks like the camera falling back and down; at the end each copy stands where its bigger neighbour stood at the start, and the picture is the same picture.</p>
+  <figure>
+    {SPIRAL}
+    <figcaption>From the side, with its width exaggerated (the real cone is ten times taller than it is wide). The three turns drawn darker are the one period that is built; the rest are copies of it. Shrinking everything 1.48 times towards the apex puts turn 3 where turn 0 was.</figcaption>
+  </figure>
+  <p>The lava runs one period downstream per loop, which is just as far as the shrinking carries the spiral the other way. So its front holds its height on screen and goes round and round the tower, as if the camera were following it down. The lowest copies sink into the dusk: fog thickens with depth, and the stack never shows that it ends.</p>
+  <pre class="eq">turn(n)   = turn(0) × 1.14ⁿ   about the apex           every turn is the one above, bigger
+period    = 3 turns,  copy(m) = period × 1.48ᵐ         m = −3 … 3,  1.48 = 1.14³
+view(t)   = everything × 1.48⁻ᵗ   about the apex       t = 0 … 1 over the 48 s loop
+front(t)  = start + one period × t                      so it stays at the same place on screen</pre>
+  <figure>
+    <img src="./notes/loop-strip.jpg" width="2560" height="512" alt="Five frames from the loop side by side, a fifth of the loop apart; the lava front is always on the turn in the middle of the frame, at a different place round the tower">
+    <figcaption>Five moments, a fifth of the loop apart. The burning is always about the middle of the frame, a little further round the tower each time.</figcaption>
+  </figure>
+  <p>The camera is orthographic, as in isometric pixel art, and for a reason beyond the look: without perspective there is no parallax, so shrinking the spiral about its apex is exactly a flat zoom of its picture about the apex’s place on screen. The next part depends on that.</p>
+</section>
+
+<section id="hold">
+  <h2>Holding still</h2>
+  <p>Pixel art falls apart when a 3D scene slides under it. Each frame lands on the pixel grid a little differently, and every thin thing, a mortar line, a vine, a leaf tip, flickers on and off. A slow zoom is the worst case, since it moves everything a fraction of a pixel all the time.</p>
+  <p>So the spiral does not zoom smoothly. It is posed twelve times a loop, once every four seconds, and in between the finished picture is zoomed on screen instead. Since the camera is orthographic, the two are the same picture: nothing drifts and nothing changes but its size, so while a pose is held not one art pixel changes because of the camera. Over a hold the art pixels shrink about 3% on screen, with the picture. Then a new pose is drawn at the new scale, with art pixels of the proper size again, and takes over, one art pixel at a time, in the order of a dither pattern, over 0.7 seconds. Nothing is blended: every pixel is always a real colour from one picture or the other.</p>
+  <p>Everything that moves runs on held frames too, like hand-drawn sprites. The lava, the fire and the fox move in ticks of twelve a second; plants sway in the wind at eight. Every motion is a whole number of cycles per loop, and nothing reads the clock, only the loop’s phase. That is what makes the loop close.</p>
+  <figure>
+    <video src="./notes/clip.mp4" width="512" height="512" class="px" autoplay muted loop playsinline style="max-width:512px;width:100%"></video>
+    <figcaption>Eight seconds of it, with two re-poses. The plants step at eight frames a second and the fire at twelve; the zoom is the only smooth motion.</figcaption>
+  </figure>
+</section>
+
+<section id="light">
+  <h2>Light is a number</h2>
+  <p>No material in the scene has a colour. Each writes the makings of a decision instead, and a later pass makes it: which ramp of the palette it belongs to, how much light it gets as one number from 0 to 1, how much lava light, and how much fog lies in front of it. The light number is:</p>
+  <pre class="eq">light = 0.16 ambient + 0.22 sky × (½ + ½ n·up) + 0.56 sun × max(n·sun, 0) × shadow</pre>
+  <p>Because light is a number and not a colour, the colour channels of the renderer’s own lighting are free to carry three of them at once. The sun is a pure green light, so the green channel is daylight with the sun’s shadows. The same sun once more in blue, casting no shadows, is daylight without them: foliage is lit by its normals alone (a soft, readable look), and a mesh cannot take one light’s shadows and refuse another’s. The lamps that ride the lava are pure red. A white surface lit by all of them then holds all three, each with the right shadows, and nothing on screen is ever tinted by a light.</p>
+</section>
+
+<section id="palette">
+  <h2>Sixteen ramps</h2>
+  <p>This is the ink-studio idea. A material is not a colour but a short run of palette colours, dark to light, and light only chooses which one. Each ramp shifts its hue as it climbs, teal in the shadows to cream or pink in the light, which is what keeps flat shading from looking flat. With six steps in each of sixteen ramps, the whole picture is made of these 96 colours.</p>
+  <figure>
+    <div class="ramps" role="img" aria-label="Sixteen rows of six colour swatches, the palette ramps: sky, stone, ember, soil, moss, leaf, vine, blossom, flower, bark, rock, lava, water, fur, fox, steam">{RAMPS}</div>
+    <figcaption>The palette. <i>Ember</i> is what any surface turns into where lava light outshines the sky: lava light does not tint a surface, it moves it onto this ramp. <i>Fox</i> is built round the model’s own orange, so in the sun the fox is its own colour.</figcaption>
+  </figure>
+  <p>Texture is painted in whole steps and never dithered. A brick sits a step above or below its neighbours or level with them, the mortar is always a step darker, rain streaks pull some bricks down, moss lies in patches stretched to drip down the walls. Dither is kept for light alone.</p>
+</section>
+
+<section id="pixel">
+  <h2>One art pixel</h2>
+  <p>The scene is drawn small, into a buffer three times the art resolution each way, so every art pixel has nine samples. One sample a pixel is a coin toss for anything thinner than a pixel; nine let the pixel decide:</p>
+  <ul>
+    <li><b>Which material:</b> the ramp most of its samples agree on. Ramp numbers cannot be averaged, so it is a vote, not a blend.</li>
+    <li><b>How much light:</b> the mean over the samples that won.</li>
+    <li><b>Thin things:</b> if the nearest surface covers a third of the pixel, only it votes. A vine is then always exactly one pixel wide, and steps cleanly from pixel to pixel as it sways.</li>
+  </ul>
+  <p>Then the light picks a step of the ramp, dithered across the boundary between two steps rather than cut. Last come the outlines. Each pixel compares its depth with its four neighbours; where it stands clearly in front (by 3.5% of the distance), its edge is inked: two steps darker on the side away from the sun, one lighter on the side towards it. Only one-sided edges are inked, or a vine or a blade of grass, which is nothing but edge, would turn solid black.</p>
+  <div class="tabs" role="tablist" data-tabs="px"></div>
+  <div class="stage" data-stage="px">
+    <figure data-name="Final"><img class="px" src="./notes/px-final.png" width="720" height="720" alt="Close-up of the pixel art: a mossy stone wall curving round, a fern, a flowering shrub, a waterfall"><figcaption>As it is, three times bigger.</figcaption></figure>
+    <figure data-name="One sample"><img class="px" src="./notes/px-ss1.png" width="720" height="720" alt="The same close-up with one sample per pixel: the vines and the edge of the wall are broken into dashes"><figcaption>One sample an art pixel instead of a vote of nine. Thin vines break into dashes, edges go ragged, and in motion all of it flickers.</figcaption></figure>
+    <figure data-name="No outlines"><img class="px" src="./notes/px-norim.png" width="720" height="720" alt="The same close-up without outlines: the shrub and the wall top merge into what is behind them"><figcaption>Without the inked edges: the wall top, the shrub and the fern melt into what is behind them.</figcaption></figure>
+    <figure data-name="No dither"><img class="px" src="./notes/px-nodither.png" width="720" height="720" alt="The same close-up with hard steps between colours: flat bands"><figcaption>With hard steps between the colours of a ramp: flat bands, and every curve shows its contour lines.</figcaption></figure>
+    <figure data-name="Dither decisions"><img class="px" src="./notes/px-threshold.png" width="720" height="720" alt="Grey, white and black pixels over the shape of the wall: where the dither left a pixel alone, pushed it up a step or down"><figcaption>Where the surface dither left a pixel on its band (grey), pushed it a step up (white) or down (black).</figcaption></figure>
+  </div>
+</section>
+
+<section id="dither">
+  <h2>Dots on the stone</h2>
+  <p>An ordinary dither pattern is fixed to the screen, so as the scene moves the dots stay on the glass and the stone slides beneath them. Here the stone carries its own dots. Each surface hands the pass a coordinate glued to it (metres along the wall, and round the section), and the dither threshold is looked up there, so the dots travel with the surface.</p>
+  <p>The catch is scale. Dots fixed to a surface would shrink to nothing as the surface gets smaller, which in a loop that zooms out for ever is everything. So the pattern is fractal, after Rune Skovbo Johansen’s Dither3D. As a surface shrinks, dots are taken away, in an order chosen so that once three quarters of them are gone, what is left is exactly the whole pattern at twice the size, and it starts again. The dots stay about three art pixels apart on screen at any size, and no dot ever appears while its neighbours are going.</p>
+  <p>One more thing keeps it honest. A faint gradient asks for few bright pixels, and shrinking the dots to give fewer would lose them between pixels. Instead the dots keep their size and get further apart: a faint tint is a few whole dots, well spaced, as in a hand-made ordered dither. The decision is made per sample and then voted, so each dot is drawn like any other shape: a pixel belongs to it when more than half the pixel does.</p>
+</section>
+
+<section id="wave">
+  <h2>The wave</h2>
+  <p>The stream is water: a narrow teal channel, with thin falls through notches in the wall onto the turn below. Once a period a slug of lava comes down it, slowly, a turn every sixteen seconds. Everything a point on the spiral shows follows from one number, how far it is behind the front:</p>
+  <figure>
+    {WAVE}
+    <figcaption>Along the spiral, from the lava’s front back to the next front, three turns behind. Distances are angles round the tower: 6.28 is one turn.</figcaption>
+  </figure>
+  <ul>
+    <li>Ahead of the front the plants begin to glow. The stream swells out of its bed until it runs from wall to wall, its front ragged across the channel; where it meets the water, steam. At each notch the whole surge pours through and the thin fall fills out into a column of fire, top first.</li>
+    <li>Moss burns off the stone in patches and leaves it a step darker with soot. Plants burn from the tips in, each leaf in its own time (see the next part). Wood chars.</li>
+    <li>A lamp rides the crest of the surge: a red light, low, casting real shadows. As the front comes round, every palm, wall and boulder near it throws a long shadow that swings away from the lava, across the bank and up the underside of the turn above. A leaf with the fire behind it glows through; a stone stays dark.</li>
+    <li>Behind the slug the water closes in over the hot bed, boiling. The stone stays bare for a while; then moss creeps back in patches, and the plants grow back from their roots outward, the front of the growth running up each plant. A turn behind the lava the garden is whole again.</li>
+  </ul>
+  <p>Every copy of the period has its own wave at the same place in it, so the turns three above and three below are burning too, at the same moment, at their own size. In a still frame you can find the front, the scorched stretch behind it and the green coming back, all on the spiral at once.</p>
+</section>
+
+<section id="sparks">
+  <h2>Leaves into sparks</h2>
+  <p>A plant is built of flakes: a triangle, or a round dab of leaf, ink-studio’s brush stroke. Every flake exists twice, once in the plant’s mesh and once as a Gaussian splat, an ellipse with the flake’s own place, plane, length and width. Most of the time the splat is switched off. It takes over twice. When the flake catches, its mesh shrinks away and the splat is there instead, the same shape, white hot; then it lets go, corkscrews up on the heat, stretches along its path, cools down the lava ramp to black ash and thins out. A burning crown comes apart into a column of them, thick at the crown, single sparks above. And before a leaf comes back, its splat rises from the plant’s root as a bright mote of the leaf’s colour, winds up to where the leaf belongs, and the leaf opens round it.</p>
+  <p>They are drawn as 3D Gaussian splats are, with one difference. A splat renderer blends each splat’s soft falloff, which is why splats are normally sorted back to front every frame. Nothing here is ever blended, so the falloff becomes a dither threshold: each sample is covered or not, the depth buffer does the sorting, and the vote rounds the speckled edge to whole art pixels. A splat fades out by thinning in that same dither, not by shrinking.</p>
+</section>
+
+<section id="fox">
+  <h2>The fox and the petals</h2>
+  <p>The fox runs along the top of the outer wall, a little ahead of the lava, and leaps each notch where a fall pours through. It is a rigged low-poly model with its own run, played at one stride a second, which makes a stride exactly twelve ticks: a clean twelve-frame cycle, like a sprite’s, with no sliding feet. It is not posed for a jump; it runs into it. The run already holds a leap (the hind legs drive, all four feet leave the ground, the front paws come down first), so on the approach its strides are shortened or lengthened until the drive falls exactly on the lip. A jump only looks like one if it is quick, so it gives up a little ground on the way in, clears the gap in about 0.6 seconds on an arc, tipping up off the lip and down into the landing, and makes the ground back on the way out, still ahead of the lava. It is drawn with the scene’s own material, so it sits in the same shadows and gets the same colours, dither and outlines. Its three flat colours become three ramps: the orange coat, the white of its chest and tail tip, and its brown socks, two steps down the coat’s ramp.</p>
+  <p>Petals drift down past the tower. They are the one thing that does not shrink with the spiral; they belong to the world, and they give the zoom something still to be measured against. Each is a single tiny quad whose whole life (fall, sway, fade) is a function of the loop’s phase, with a whole number of falls per loop.</p>
+</section>
+
+<section id="checks">
+  <h2>How it is checked</h2>
+  <p>The page plays from the loop’s phase alone, so any moment can be held and drawn again. Drawn straight from the page, the last frame and the first differ by 248,259 screen pixels, and an ordinary re-pose four seconds into the loop by 249,259: the jump over the loop point is a re-pose like the eleven others. (In the encoded video the seam looks about a quarter bigger than the other re-poses; that is the encoder, not the scene.)</p>
+  <div class="wide"><table>
+    <thead><tr><th>Step between two frames</th><th>Pixels that change</th></tr></thead>
+    <tbody>
+      <tr><td>Two ordinary frames (only the zoom)</td><td class="n">171,870</td></tr>
+      <tr><td>A re-pose, 4 s in</td><td class="n">249,259</td></tr>
+      <tr><td>The loop point, last frame to first</td><td class="n">248,259</td></tr>
+    </tbody>
+  </table></div>
+  <p>Add <code>?rec=1024</code> to the page’s address for a square canvas of 1024 pixels at a pixel ratio of 1; Cmd+Shift+S then records exactly one loop. Orbit the view and press C to keep it.</p>
+</section>
+
+<section id="credits">
+  <h2>Made with</h2>
+  <ul>
+    <li>Everything on screen is drawn in the browser with three.js, WebGPU and its shading language TSL, from code; the only model is the fox.</li>
+    <li>The fox: “Low poly fox by PixelMannen (Animated)” by <a href="https://sketchfab.com/tomkranis">tomkranis</a>, <a href="https://sketchfab.com/3d-models/low-poly-fox-by-pixelmannen-animated-371dea88d7e04a76af5763f2a36866bc">on Sketchfab</a>, under <a href="http://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
+  </ul>
+  <div class="note"><p>After: Shapeshift Labs’ <a href="https://github.com/siliconjungle/shapeshift-labs-ink-studio">ink-studio</a>, for the per-pixel pixel-art mode (materials as palette ramps, light choosing the step, plants as dabs, the vote); Rune Skovbo Johansen’s <a href="https://github.com/runevision/Dither3D">Dither3D</a>, for dither that is fractal and fixed to surfaces (reimplemented from the idea, none of its code used); Kerbl, Kopanas, Leimkühler and Drettakis, <i>3D Gaussian Splatting for Real-Time Radiance Field Rendering</i> (2023), for projecting an ellipsoid to the screen; the real-time splat pixel art of Eddie Lee and others, for the look. Sketch framework: ssam.</p></div>
+</section>
+</main>
+</div>
+<script>
+// a row of buttons for each set of pictures, one shown at a time
+for (const tabs of document.querySelectorAll("[data-tabs]")) {
+  const figures = [...document.querySelectorAll(`[data-stage="${tabs.dataset.tabs}"] > figure`)];
+  const show = (k) => {
+    figures.forEach((f, i) => (f.hidden = i !== k));
+    [...tabs.children].forEach((b, i) => b.setAttribute("aria-selected", String(i === k)));
+  };
+  figures.forEach((f, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.textContent = f.dataset.name;
+    b.addEventListener("click", () => show(i));
+    tabs.append(b);
+  });
+  show(0);
+}
+</script>
+</body>
+</html>
