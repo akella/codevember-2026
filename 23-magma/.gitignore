@@ -1,0 +1,39 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+process
+output
+timelapse
+# working renders and captures
+scratchpad
+
+# the Botaniq version of the helix and the splat test: Botaniq's licence covers renders, not shipping its meshes,
+# textures or splats trained from them, so these stay local
+helix.html
+splattest.html
+src/helix
+src/splats-test
+public/helix
+public/splats
