@@ -21,9 +21,148 @@
       canvas {
         display: block;
       }
+      /* What shows till the first picture is on the screen: the word in pixels, the palette's own, with the loop's
+         wave going through it, green lit by the lava ahead, the front, the crust, scorched stone and the green back
+         from the roots, and sparks off the front. In the page, so it is there before any script; only transforms and
+         opacity move, so it goes on while the shaders are built. The word and band are written by tools/loader.py. */
+      #loader {
+        --c: 9px; /* a pixel of the word */
+        position: fixed;
+        inset: 0;
+        z-index: 20000;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(ellipse 55% 50% at 50% 48%, #1a2a33 0%, #111c24 60%, #0c141a 100%);
+        transition: opacity 1s ease 0.15s;
+      }
+      #loader.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #loader .stage {
+        position: relative;
+        display: grid;
+        justify-items: center;
+        gap: calc(var(--c) * 2.4);
+      }
+      #loader .pile {
+        position: relative;
+        overflow-x: clip; /* (sparks may rise above the word, not run off its ends) */
+      }
+      #loader .word {
+        position: relative;
+        height: calc(var(--c) * 7);
+        overflow: hidden;
+      }
+      /* the band slides a cell at a time, a whole period, and starts again where it looks the same */
+      #loader .flow,
+      #loader .sparks {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: calc(var(--c) * 69);
+        height: calc(var(--c) * 7);
+        animation: flow 4s steps(40) infinite;
+      }
+      #loader .row {
+        height: var(--c);
+      }
+      /* the lower rows a little behind: the front leans, coming down */
+      #loader .row:nth-child(3),
+      #loader .row:nth-child(4) {
+        background-position-x: calc(var(--c) * -1);
+      }
+      #loader .row:nth-child(5),
+      #loader .row:nth-child(6) {
+        background-position-x: calc(var(--c) * -2);
+      }
+      #loader .row:nth-child(7) {
+        background-position-x: calc(var(--c) * -3);
+      }
+      @keyframes flow {
+        from {
+          transform: translateX(calc(var(--c) * -40));
+        }
+        to {
+          transform: translateX(0);
+        }
+      }
+      #loader .sparks {
+        pointer-events: none;
+      }
+      /* the front's light on the dark around the word, riding with it */
+      #loader .sparks b {
+        position: absolute;
+        top: calc(var(--c) * -3);
+        width: calc(var(--c) * 8);
+        height: calc(var(--c) * 13);
+        margin-left: calc(var(--c) * -3.5);
+        background: radial-gradient(closest-side, rgba(243, 133, 46, 0.22), transparent);
+      }
+      #loader .sparks i {
+        position: absolute;
+        top: calc(var(--c) * 0.2);
+        width: calc(var(--c) * 0.6);
+        height: calc(var(--c) * 0.6);
+        background: #fcbe4b;
+        opacity: 0;
+        animation: spark 0.9s steps(9) infinite;
+      }
+      #loader .sparks i:nth-of-type(even) {
+        background: #fff0b0;
+      }
+      @keyframes spark {
+        0% {
+          opacity: 1;
+          transform: translate(0, 0);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(var(--dx), calc(var(--c) * -4.5));
+        }
+      }
+      #loader small {
+        font: 11px/1.3 ui-monospace, Menlo, monospace;
+        letter-spacing: 0.3em;
+        padding-left: 0.3em;
+        color: rgba(220, 241, 230, 0.42);
+        text-align: center;
+      }
+      /* LOADER-GENERATED */
+      #loader .word {
+        width: calc(var(--c) * 29);
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='232' height='56'%3E%3Crect x='0' y='0' width='7' height='7'/%3E%3Crect x='32' y='0' width='7' height='7'/%3E%3Crect x='0' y='8' width='7' height='7'/%3E%3Crect x='8' y='8' width='7' height='7'/%3E%3Crect x='24' y='8' width='7' height='7'/%3E%3Crect x='32' y='8' width='7' height='7'/%3E%3Crect x='0' y='16' width='7' height='7'/%3E%3Crect x='16' y='16' width='7' height='7'/%3E%3Crect x='32' y='16' width='7' height='7'/%3E%3Crect x='0' y='24' width='7' height='7'/%3E%3Crect x='16' y='24' width='7' height='7'/%3E%3Crect x='32' y='24' width='7' height='7'/%3E%3Crect x='0' y='32' width='7' height='7'/%3E%3Crect x='32' y='32' width='7' height='7'/%3E%3Crect x='0' y='40' width='7' height='7'/%3E%3Crect x='32' y='40' width='7' height='7'/%3E%3Crect x='0' y='48' width='7' height='7'/%3E%3Crect x='32' y='48' width='7' height='7'/%3E%3Crect x='56' y='0' width='7' height='7'/%3E%3Crect x='64' y='0' width='7' height='7'/%3E%3Crect x='72' y='0' width='7' height='7'/%3E%3Crect x='48' y='8' width='7' height='7'/%3E%3Crect x='80' y='8' width='7' height='7'/%3E%3Crect x='48' y='16' width='7' height='7'/%3E%3Crect x='80' y='16' width='7' height='7'/%3E%3Crect x='48' y='24' width='7' height='7'/%3E%3Crect x='56' y='24' width='7' height='7'/%3E%3Crect x='64' y='24' width='7' height='7'/%3E%3Crect x='72' y='24' width='7' height='7'/%3E%3Crect x='80' y='24' width='7' height='7'/%3E%3Crect x='48' y='32' width='7' height='7'/%3E%3Crect x='80' y='32' width='7' height='7'/%3E%3Crect x='48' y='40' width='7' height='7'/%3E%3Crect x='80' y='40' width='7' height='7'/%3E%3Crect x='48' y='48' width='7' height='7'/%3E%3Crect x='80' y='48' width='7' height='7'/%3E%3Crect x='104' y='0' width='7' height='7'/%3E%3Crect x='112' y='0' width='7' height='7'/%3E%3Crect x='120' y='0' width='7' height='7'/%3E%3Crect x='96' y='8' width='7' height='7'/%3E%3Crect x='128' y='8' width='7' height='7'/%3E%3Crect x='96' y='16' width='7' height='7'/%3E%3Crect x='96' y='24' width='7' height='7'/%3E%3Crect x='112' y='24' width='7' height='7'/%3E%3Crect x='120' y='24' width='7' height='7'/%3E%3Crect x='128' y='24' width='7' height='7'/%3E%3Crect x='96' y='32' width='7' height='7'/%3E%3Crect x='128' y='32' width='7' height='7'/%3E%3Crect x='96' y='40' width='7' height='7'/%3E%3Crect x='128' y='40' width='7' height='7'/%3E%3Crect x='104' y='48' width='7' height='7'/%3E%3Crect x='112' y='48' width='7' height='7'/%3E%3Crect x='120' y='48' width='7' height='7'/%3E%3Crect x='128' y='48' width='7' height='7'/%3E%3Crect x='144' y='0' width='7' height='7'/%3E%3Crect x='176' y='0' width='7' height='7'/%3E%3Crect x='144' y='8' width='7' height='7'/%3E%3Crect x='152' y='8' width='7' height='7'/%3E%3Crect x='168' y='8' width='7' height='7'/%3E%3Crect x='176' y='8' width='7' height='7'/%3E%3Crect x='144' y='16' width='7' height='7'/%3E%3Crect x='160' y='16' width='7' height='7'/%3E%3Crect x='176' y='16' width='7' height='7'/%3E%3Crect x='144' y='24' width='7' height='7'/%3E%3Crect x='160' y='24' width='7' height='7'/%3E%3Crect x='176' y='24' width='7' height='7'/%3E%3Crect x='144' y='32' width='7' height='7'/%3E%3Crect x='176' y='32' width='7' height='7'/%3E%3Crect x='144' y='40' width='7' height='7'/%3E%3Crect x='176' y='40' width='7' height='7'/%3E%3Crect x='144' y='48' width='7' height='7'/%3E%3Crect x='176' y='48' width='7' height='7'/%3E%3Crect x='200' y='0' width='7' height='7'/%3E%3Crect x='208' y='0' width='7' height='7'/%3E%3Crect x='216' y='0' width='7' height='7'/%3E%3Crect x='192' y='8' width='7' height='7'/%3E%3Crect x='224' y='8' width='7' height='7'/%3E%3Crect x='192' y='16' width='7' height='7'/%3E%3Crect x='224' y='16' width='7' height='7'/%3E%3Crect x='192' y='24' width='7' height='7'/%3E%3Crect x='200' y='24' width='7' height='7'/%3E%3Crect x='208' y='24' width='7' height='7'/%3E%3Crect x='216' y='24' width='7' height='7'/%3E%3Crect x='224' y='24' width='7' height='7'/%3E%3Crect x='192' y='32' width='7' height='7'/%3E%3Crect x='224' y='32' width='7' height='7'/%3E%3Crect x='192' y='40' width='7' height='7'/%3E%3Crect x='224' y='40' width='7' height='7'/%3E%3Crect x='192' y='48' width='7' height='7'/%3E%3Crect x='224' y='48' width='7' height='7'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='232' height='56'%3E%3Crect x='0' y='0' width='7' height='7'/%3E%3Crect x='32' y='0' width='7' height='7'/%3E%3Crect x='0' y='8' width='7' height='7'/%3E%3Crect x='8' y='8' width='7' height='7'/%3E%3Crect x='24' y='8' width='7' height='7'/%3E%3Crect x='32' y='8' width='7' height='7'/%3E%3Crect x='0' y='16' width='7' height='7'/%3E%3Crect x='16' y='16' width='7' height='7'/%3E%3Crect x='32' y='16' width='7' height='7'/%3E%3Crect x='0' y='24' width='7' height='7'/%3E%3Crect x='16' y='24' width='7' height='7'/%3E%3Crect x='32' y='24' width='7' height='7'/%3E%3Crect x='0' y='32' width='7' height='7'/%3E%3Crect x='32' y='32' width='7' height='7'/%3E%3Crect x='0' y='40' width='7' height='7'/%3E%3Crect x='32' y='40' width='7' height='7'/%3E%3Crect x='0' y='48' width='7' height='7'/%3E%3Crect x='32' y='48' width='7' height='7'/%3E%3Crect x='56' y='0' width='7' height='7'/%3E%3Crect x='64' y='0' width='7' height='7'/%3E%3Crect x='72' y='0' width='7' height='7'/%3E%3Crect x='48' y='8' width='7' height='7'/%3E%3Crect x='80' y='8' width='7' height='7'/%3E%3Crect x='48' y='16' width='7' height='7'/%3E%3Crect x='80' y='16' width='7' height='7'/%3E%3Crect x='48' y='24' width='7' height='7'/%3E%3Crect x='56' y='24' width='7' height='7'/%3E%3Crect x='64' y='24' width='7' height='7'/%3E%3Crect x='72' y='24' width='7' height='7'/%3E%3Crect x='80' y='24' width='7' height='7'/%3E%3Crect x='48' y='32' width='7' height='7'/%3E%3Crect x='80' y='32' width='7' height='7'/%3E%3Crect x='48' y='40' width='7' height='7'/%3E%3Crect x='80' y='40' width='7' height='7'/%3E%3Crect x='48' y='48' width='7' height='7'/%3E%3Crect x='80' y='48' width='7' height='7'/%3E%3Crect x='104' y='0' width='7' height='7'/%3E%3Crect x='112' y='0' width='7' height='7'/%3E%3Crect x='120' y='0' width='7' height='7'/%3E%3Crect x='96' y='8' width='7' height='7'/%3E%3Crect x='128' y='8' width='7' height='7'/%3E%3Crect x='96' y='16' width='7' height='7'/%3E%3Crect x='96' y='24' width='7' height='7'/%3E%3Crect x='112' y='24' width='7' height='7'/%3E%3Crect x='120' y='24' width='7' height='7'/%3E%3Crect x='128' y='24' width='7' height='7'/%3E%3Crect x='96' y='32' width='7' height='7'/%3E%3Crect x='128' y='32' width='7' height='7'/%3E%3Crect x='96' y='40' width='7' height='7'/%3E%3Crect x='128' y='40' width='7' height='7'/%3E%3Crect x='104' y='48' width='7' height='7'/%3E%3Crect x='112' y='48' width='7' height='7'/%3E%3Crect x='120' y='48' width='7' height='7'/%3E%3Crect x='128' y='48' width='7' height='7'/%3E%3Crect x='144' y='0' width='7' height='7'/%3E%3Crect x='176' y='0' width='7' height='7'/%3E%3Crect x='144' y='8' width='7' height='7'/%3E%3Crect x='152' y='8' width='7' height='7'/%3E%3Crect x='168' y='8' width='7' height='7'/%3E%3Crect x='176' y='8' width='7' height='7'/%3E%3Crect x='144' y='16' width='7' height='7'/%3E%3Crect x='160' y='16' width='7' height='7'/%3E%3Crect x='176' y='16' width='7' height='7'/%3E%3Crect x='144' y='24' width='7' height='7'/%3E%3Crect x='160' y='24' width='7' height='7'/%3E%3Crect x='176' y='24' width='7' height='7'/%3E%3Crect x='144' y='32' width='7' height='7'/%3E%3Crect x='176' y='32' width='7' height='7'/%3E%3Crect x='144' y='40' width='7' height='7'/%3E%3Crect x='176' y='40' width='7' height='7'/%3E%3Crect x='144' y='48' width='7' height='7'/%3E%3Crect x='176' y='48' width='7' height='7'/%3E%3Crect x='200' y='0' width='7' height='7'/%3E%3Crect x='208' y='0' width='7' height='7'/%3E%3Crect x='216' y='0' width='7' height='7'/%3E%3Crect x='192' y='8' width='7' height='7'/%3E%3Crect x='224' y='8' width='7' height='7'/%3E%3Crect x='192' y='16' width='7' height='7'/%3E%3Crect x='224' y='16' width='7' height='7'/%3E%3Crect x='192' y='24' width='7' height='7'/%3E%3Crect x='200' y='24' width='7' height='7'/%3E%3Crect x='208' y='24' width='7' height='7'/%3E%3Crect x='216' y='24' width='7' height='7'/%3E%3Crect x='224' y='24' width='7' height='7'/%3E%3Crect x='192' y='32' width='7' height='7'/%3E%3Crect x='224' y='32' width='7' height='7'/%3E%3Crect x='192' y='40' width='7' height='7'/%3E%3Crect x='224' y='40' width='7' height='7'/%3E%3Crect x='192' y='48' width='7' height='7'/%3E%3Crect x='224' y='48' width='7' height='7'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+      }
+      #loader .row {
+        background: linear-gradient(90deg,#253641 calc(var(--c)*0) calc(var(--c)*2),#2f3b3a calc(var(--c)*2) calc(var(--c)*4),#1c3835 calc(var(--c)*4) calc(var(--c)*6),#2a5342 calc(var(--c)*6) calc(var(--c)*9),#44724d calc(var(--c)*9) calc(var(--c)*12),#3b7d56 calc(var(--c)*12) calc(var(--c)*15),#6ca468 calc(var(--c)*15) calc(var(--c)*17),#3b7d56 calc(var(--c)*17) calc(var(--c)*20),#b4cf8f calc(var(--c)*20) calc(var(--c)*21),#6ca468 calc(var(--c)*21) calc(var(--c)*24),#3b7d56 calc(var(--c)*24) calc(var(--c)*26),#c66436 calc(var(--c)*26) calc(var(--c)*27),#eb9a50 calc(var(--c)*27) calc(var(--c)*28),#fff0b0 calc(var(--c)*28) calc(var(--c)*29),#fcbe4b calc(var(--c)*29) calc(var(--c)*31),#f3852e calc(var(--c)*31) calc(var(--c)*33),#cf4f20 calc(var(--c)*33) calc(var(--c)*35),#862a1d calc(var(--c)*35) calc(var(--c)*36),#4a2828 calc(var(--c)*36) calc(var(--c)*37),#211a20 calc(var(--c)*37) calc(var(--c)*38),#17232c calc(var(--c)*38) calc(var(--c)*40)) 0 0 / calc(var(--c) * 40) 100% repeat-x;
+      }
+      /* /LOADER-GENERATED */
+      @media (prefers-reduced-motion: reduce) {
+        #loader .flow,
+        #loader .sparks,
+        #loader .sparks i {
+          animation: none;
+        }
+      }
     </style>
   </head>
   <body>
+    <div id="loader" aria-live="polite">
+      <div class="stage">
+        <div class="pile">
+          <div class="word" role="img" aria-label="magma">
+            <div class="flow"><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div><div class="row"></div></div>
+          </div>
+          <div class="sparks" aria-hidden="true"><b style="left:calc(var(--c)*28)"></b><i style="left:calc(var(--c)*28);--dx:calc(var(--c)*-0.8);animation-delay:0s"></i><i style="left:calc(var(--c)*29);--dx:calc(var(--c)*0.6);animation-delay:0.22s"></i><i style="left:calc(var(--c)*28.5);--dx:calc(var(--c)*-0.2);animation-delay:0.45s"></i><i style="left:calc(var(--c)*27.5);--dx:calc(var(--c)*1.1);animation-delay:0.67s"></i><b style="left:calc(var(--c)*68)"></b><i style="left:calc(var(--c)*68);--dx:calc(var(--c)*-0.8);animation-delay:0s"></i><i style="left:calc(var(--c)*69);--dx:calc(var(--c)*0.6);animation-delay:0.22s"></i><i style="left:calc(var(--c)*68.5);--dx:calc(var(--c)*-0.2);animation-delay:0.45s"></i><i style="left:calc(var(--c)*67.5);--dx:calc(var(--c)*1.1);animation-delay:0.67s"></i></div>
+        </div>
+        <small id="loaderNote">loading</small>
+      </div>
+    </div>
+    <script>
+      // (said at once, rather than a loader that never ends)
+      if (!navigator.gpu) document.getElementById("loaderNote").textContent = "this needs WebGPU: Chrome, Edge or Safari 26";
+    </script>
     <script type="module" src="./src/pixel-helix/index.ts"></script>
     <script type="module" src="./src/nav.ts"></script>
   </body>

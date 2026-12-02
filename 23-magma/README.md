@@ -8,7 +8,7 @@ write a palette ramp and a light value, not a colour; nine samples vote on each 
 surfaces, fractal so it keeps its size as the spiral shrinks.
 
 Published (the build's pages): **`index.html`**, the loop (`src/pixel-helix/`); **`notes.html`**, how it works
-(written in `tools/notes/page.html`, built by `python3 tools/notes/build.py`, figures in `public/notes/`); and the takes on the way to it: **`descent.html`**,
+(written in `tools/notes/page.html`, built by `python3 tools/notes/build.py`, figures in `public/notes/`; the loader's pixel word is written into `index.html` by `python3 tools/loader.py`, and `?loader` keeps it up); and the takes on the way to it: **`descent.html`**,
 folds descending a lava staircase, the five directions **`planet`**, **`folds`**, **`torus`**, **`star`**,
 **`convection`**, and **`river`**, **`rafts`**, **`web`**, **`channel`** (the first take, below) and a few sketches.
 

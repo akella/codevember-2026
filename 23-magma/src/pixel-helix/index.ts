@@ -303,6 +303,7 @@ const sketch: Sketch<"webgpu"> = async ({
   pipeline.resize(camera);
 
   const ticks = LOOP.seconds * LOOP.fps;
+  let drawn = 0;
   wrap.render = (props) => {
     const playhead = debug.playhead ?? props.playhead;
     // Pulling the camera back is the same picture as shrinking the spiral
@@ -378,6 +379,14 @@ const sketch: Sketch<"webgpu"> = async ({
       pipeline.present(outgoing, incoming, mix);
     }
     debug.afterRender?.();
+    // the loader (in the page) goes once the first picture is done on the card
+    // (`?loader` keeps it, to look at)
+    if (++drawn === 1 && !new URLSearchParams(location.search).has("loader"))
+      (renderer.backend as any).device?.queue.onSubmittedWorkDone().then(() => {
+        const l = document.getElementById("loader");
+        l?.classList.add("done");
+        setTimeout(() => l?.remove(), 1300);
+      });
   };
 
   wrap.resize = ({ width, height }) => {
