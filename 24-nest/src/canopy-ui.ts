@@ -1,5 +1,5 @@
 // The page's controls over the picture (index.html): the seasons as three buttons at the top, the one the wood is
-// in (or going to) lit up; and fullscreen at the bottom right. Plain DOM and one style sheet; none of it in a `?clean` page (the films).
+// in (or going to) lit up; fullscreen at the bottom right; how it works at the bottom left. Plain DOM and one style sheet; none of it in a `?clean` page (the films).
 
 const ICONS = {
   // a sun
@@ -37,7 +37,11 @@ const CSS = `
 #seasons button:focus-visible,#fullscreen:focus-visible,#didnt:focus-visible{outline:2px solid #f0c454;outline-offset:2px}
 #fullscreen{position:fixed;right:14px;bottom:14px;z-index:2000;padding:9px;background:#16120ecc;border-color:#6b5338}
 #fullscreen:hover{border-color:#a8743d}
-#didnt{position:fixed;left:12px;bottom:48px;z-index:2000;font:12px/1.4 ui-sans-serif,system-ui,sans-serif;color:#cdbf9f;
+#how{position:fixed;left:12px;bottom:40px;z-index:2000;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;color:#e9dfca;
+  text-decoration:none;padding:5px 12px;background:#16120ecc;border:1px solid #6b5338;border-radius:14px;transition:border-color .2s}
+#how:hover{border-color:#a8743d}
+#how:focus-visible{outline:2px solid #f0c454;outline-offset:2px}
+#didnt{position:fixed;left:12px;bottom:76px;z-index:2000;font:12px/1.4 ui-sans-serif,system-ui,sans-serif;color:#cdbf9f;
   text-decoration:none;border-bottom:1px dotted #cdbf9f88;opacity:.75;transition:opacity .2s}
 #didnt:hover{opacity:1}
 @media (max-width:420px){#seasons button span{display:none}#seasons button{padding:7px 10px}}
@@ -81,7 +85,12 @@ export function createControls(o: { onSeason: (s: Season) => void; onFullscreen:
 
   // (the take that didn't make it, `fireflies.html`, stays local: it stands in Botaniq's hazel, which cannot ship;
   // `?didnt` shows the link where it is)
-  const parts: HTMLElement[] = [bar, full];
+  // how it is made, at the bottom left, above the gallery's footer
+  const how = document.createElement("a");
+  how.id = "how";
+  how.href = "./notes.html";
+  how.textContent = "how it works →";
+  const parts: HTMLElement[] = [bar, full, how];
   if (new URLSearchParams(location.search).has("didnt")) {
     const didnt = document.createElement("a");
     didnt.id = "didnt";

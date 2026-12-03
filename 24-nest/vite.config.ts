@@ -52,6 +52,7 @@ export default defineConfig({
       // (the beeches, and the old address of them; the takes in Botaniq's hazel stay local, see .gitignore)
       input: {
         index: "index.html",
+        notes: "notes.html",
         canopy: "canopy.html",
       },
     },

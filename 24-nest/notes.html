@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nest Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: as the other days' notes. Contents stay at the left, one reading column, figures run wider than the text. Beech green, the teal of the haze and the gold of the sun, from the scene's own palette. */
+:root {
+  --bg: #eef2ee; --surface: #f8faf7; --ink: #10201c; --soft: #4d5f58; --line: #cfdad3; --sea: #8a5a12; --sand: #1f6a6a;
+  --c-bar: #f3852e; --c-fixed: #3b7d56; --air: #e2e8e6;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b1614; --surface: #0f1e1b; --ink: #dff0e6; --soft: #8fa7a0; --line: #1f3530; --sea: #f0c454; --sand: #7cc3bd;
+  --c-bar: #f3852e; --c-fixed: #6ca468; --air: #15232c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b1614; --surface: #0f1e1b; --ink: #dff0e6; --soft: #8fa7a0; --line: #1f3530; --sea: #f0c454; --sand: #7cc3bd;
+  --c-bar: #f3852e; --c-fixed: #6ca468; --air: #15232c; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--text); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 5rem }
+img, video { max-width: 100% }
+.px { image-rendering: pixelated }
+.sheet { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 3.5rem }
+header.top { padding-block: 2.5rem 0; grid-column: 1 / -1; display: grid; gap: 1.4rem }
+h1 { font: 700 clamp(2.3rem, 6vw, 4.1rem)/1 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance }
+.lead { font-size: 1.16rem; line-height: 1.55; max-width: 60ch; margin: 0; color: var(--ink) }
+.heroimg { width: 100%; height: auto; display: block }
+h2 { font: 700 clamp(1.55rem, 3vw, 2.05rem)/1.12 var(--display); letter-spacing: -.012em; margin: 0; text-wrap: balance }
+h3 { font: 600 1.08rem/1.3 var(--text); margin: .8rem 0 0 }
+p, ul, ol { margin: 0; max-width: 66ch }
+ul, ol { padding-left: 1.2em; display: grid; gap: .4rem }
+a { color: var(--sea) }
+code, .num { font-family: var(--mono); font-size: .88em }
+code { overflow-wrap: anywhere }
+main { display: grid; gap: 4.5rem; min-width: 0 }
+section { display: grid; gap: 1.1rem; min-width: 0; scroll-margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr) }
+nav { font-size: .93rem }
+nav b { display: block; font: 500 .74rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin-bottom: .6rem }
+nav ol { list-style: none; padding: 0; gap: 0; border-left: 1px solid var(--line) }
+nav a { display: block; padding: .28rem 0 .28rem .9rem; color: var(--soft); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px }
+nav a:hover, nav a:focus-visible { color: var(--ink); border-left-color: var(--sea) }
+@media (min-width: 980px) { .sheet { grid-template-columns: 190px minmax(0, 1fr) } nav { position: sticky; top: calc(1.5rem + env(safe-area-inset-top, 0px)); align-self: start } }
+@media (max-width: 979px) { nav ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border-left: 0 } nav a { padding-left: 0 } }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line); margin: 0 }
+.facts div { padding: .75rem .9rem .75rem 0; border-bottom: 1px solid var(--line) }
+.facts dt { font-size: .84rem; color: var(--soft) } .facts dd { margin: 0; font-weight: 600 }
+figure { margin: .4rem 0; display: grid; gap: .6rem; min-width: 0 }
+figcaption, .cap { font-size: .9rem; line-height: 1.5; color: var(--soft); max-width: 72ch; margin: 0 }
+figure img, figure video { display: block; max-width: 100%; height: auto }
+.eq { font: 400 .9rem/1.7 var(--mono); background: var(--surface); border: 1px solid var(--line); padding: .85rem 1rem; margin: 0; overflow-x: auto; white-space: pre; color: var(--ink) }
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem }
+button { font: 500 .9rem/1.2 var(--text); color: var(--ink); background: var(--surface); border: 1px solid var(--line); padding: .5rem .8rem; cursor: pointer; border-radius: 3px }
+button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px }
+.stage img { width: 100%; max-width: 720px }
+.stage figure { margin: 0 }
+.wide { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; min-width: 520px }
+th { text-align: left; font-weight: 600; font-size: .84rem; color: var(--soft); padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { padding: .42rem .8rem .42rem 0; border-bottom: 1px solid var(--line); vertical-align: top }
+td.n { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right }
+.note { border-top: 1px solid var(--line); padding-top: .9rem; color: var(--soft); font-size: .95rem }
+.note p { max-width: 80ch }
+svg.diagram { width: 100%; height: auto; max-width: 900px; display: block }
+svg.diagram text { font: 500 13px var(--text); fill: var(--ink) }
+svg.diagram .soft { fill: var(--soft) }
+svg.diagram .ring { fill: none; stroke: var(--soft); stroke-width: 1.5; opacity: .55 }
+svg.diagram .ring.built { stroke: var(--sand); stroke-width: 2.5; opacity: 1 }
+svg.diagram .axis { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 4 }
+svg.diagram .arrow { stroke: var(--sea); stroke-width: 2; fill: none }
+svg.diagram .tick { stroke: var(--soft); stroke-width: 1 }
+.ramps { display: grid; grid-template-columns: max-content repeat(6, minmax(22px, 52px)); gap: 3px 3px; align-items: center; font: 400 .8rem/1 var(--mono); color: var(--soft) }
+.ramps span.sw { display: block; height: 26px }
+.ramps span.name { padding-right: .8rem }
+</style>
+</head>
+<body>
+<div class="sheet">
+<header class="top">
+  <p class="cap"><a href="./">Back to the wood</a></p><h1>Nest Explained</h1>
+  <p class="lead">A morning in a beech wood. We walk on along a lane, looking up into the sun; the haze between the trunks is cut into shafts by the crowns, dust turns in them, and a bird of prey flies slowly on ahead of us through the light, on its way to a nest we never see. It loops every 18 seconds, the last frame leading straight back into the first. The wood can be turned to autumn and to winter. Nothing in it is a model or a picture loaded from a file: the trees, their leaves and bark, the bird and its feathers are made in the page as it opens.</p>
+  <img class="heroimg" src="./notes/hero.jpg" width="1600" height="800" alt="Looking up through a beech wood into the morning sun: dark trunks and crowns at the sides, shafts of light in teal haze between them, and a bird of prey with spread wings high in the bright gap">
+  <dl class="facts">
+    <div><dt>Loop</dt><dd>18 s, closes on itself</dd></div>
+    <div><dt>Download</dt><dd>362 KB, all of it code</dd></div>
+    <div><dt>Triangles</dt><dd>about 5.3 million a frame</dd></div>
+    <div><dt>Trees</dt><dd>218 copies of 9</dd></div>
+    <div><dt>Leaf sprays</dt><dd>108,000, grown at load</dd></div>
+    <div><dt>Frame</dt><dd>about 7 ms on an M1 Max</dd></div>
+  </dl>
+</header>
+
+<nav aria-label="Contents"><b>Contents</b><ol>
+  <li><a href="#wood">A wood without an end</a></li><li><a href="#grow">Growing a beech</a></li><li><a href="#triangles">Five million triangles</a></li><li><a href="#light">Light in the air</a></li><li><a href="#bird">The bird</a></li><li><a href="#limb">Out of its way</a></li><li><a href="#seasons">Three seasons</a></li><li><a href="#pictures">Pictures drawn at load</a></li><li><a href="#checks">How it is checked</a></li><li><a href="#credits">Made with</a></li>
+</ol></nav>
+
+<main>
+<section id="wood">
+  <h2>A wood without an end</h2>
+  <p>The eye walks on at a metre a second and never turns back, yet the loop closes. The wood is one strip, 18 metres long, laid end to end along the lane: walking 18 metres in 18 seconds brings the eye to exactly where it started, one strip on. Every tree that can be seen is a copy of one in the strip, so the picture at the end of the loop is the picture at its start.</p>
+  <p>For that to hold, everything that moves must come round a whole number of times in 18 seconds. The bird beats its wings 14 times, in two stretches with long glides between, and weaves once round a loose ring as it goes on with us. The wind runs in gusts along the wood, two a loop, and each leaf turns on its stalk a whole number of times at a speed of its own. The mist in the haze drifts once round a circle; each mote of dust twinkles a whole number of times.</p>
+  <figure>
+    <video src="./notes/clip.mp4" width="512" height="512" autoplay muted loop playsinline style="max-width:512px;width:100%"></video>
+    <figcaption>One loop, as it plays.</figcaption>
+  </figure>
+</section>
+
+<section id="grow">
+  <h2>Growing a beech</h2>
+  <p>The beeches are grown in the page as it opens, eight of them in about 0.6 seconds: four tall, two of the middle tier, two saplings. They follow a beech’s habit as measured from a library tree: a trunk to a fork, seven or eight limbs rising from the top of the bole in a spiral, each forking once, then three or four orders of side shoots alternating left and right, each about half what is left of its parent and lying flatter, the way a beech holds its leaves in plates.</p>
+  <p>Thickness comes from the pipe model: a branch is as thick as all that grows from it, its cross-section the sum of its children’s, so the trunk is thick and twigs are thin without anyone saying how thick anything is. The foot flares. The inner part of every limb is bare, so a crown is several clouds of leaves at the ends of its limbs with dark limbs between them, not one green ball. Leaves come as sprays, four leaves on a twig on one card, broken into clumps by a smooth noise.</p>
+  <p>The tall crowns are shy of each other, as beeches are. Where two crowns meet, each keeps out of a ragged channel along the line half-way between them, and the sky shows through. Those channels are where the shafts come from.</p>
+</section>
+
+<section id="triangles">
+  <h2>Five million triangles</h2>
+  <p>Grown, the eight trees are about 700,000 triangles together, one copy of each. The wood drawn is 218 copies of them, so a frame draws about 5.3 million triangles in some 285 draw calls. The copies share the trees’ vertices on the graphics card; each frame only a small record per copy changes (where it stands, how it is turned, how big, how far off). A tall tree is about 105,000 triangles, so 218 whole copies would be some 15 million. Three things bring that down to what is drawn:</p>
+  <ul>
+    <li><b>Parts.</b> Each tree is cut into eight compact lumps, and each lump of each copy is kept or dropped by whether its sphere is in view. Looking up with a wide lens, much of most crowns is out of the picture.</li>
+    <li><b>Farther, lighter.</b> From 15 metres on a copy morphs, over ten metres, to one with 40% of its leaf cards, each grown so the crown keeps its density; the twigs thinner than 1.2 cm draw in to their own axis as it goes and are left out of the far copy. Its cards are two triangles, not four.</li>
+    <li><b>Nearest first.</b> Copies are drawn from the eye outward, so most of what is behind is never shaded.</li>
+  </ul>
+  <div class="wide"><table>
+    <thead><tr><th>One frame</th><th>Count</th></tr></thead>
+    <tbody>
+      <tr><td>Triangles drawn (portrait, 1080 × 1920)</td><td class="n">5.3 million</td></tr>
+      <tr><td>Draw calls</td><td class="n">about 285</td></tr>
+      <tr><td>Copies of a tree in view</td><td class="n">218</td></tr>
+      <tr><td>Triangles grown at load, all trees</td><td class="n">about 700,000</td></tr>
+      <tr><td>Leaf sprays grown at load</td><td class="n">about 108,000</td></tr>
+      <tr><td>Bird: feathers, triangles</td><td class="n">190, 3,300</td></tr>
+      <tr><td>Motes of dust (snow in winter)</td><td class="n">20,000</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="light">
+  <h2>Light in the air</h2>
+  <p>The sun’s light is worked out once, seen from the sun. A deep opacity map records, for every ray from the sun, the first leaf it meets and then how many leaves it passes after that, in eight layers, so a place deep in a crown gets the light that has come through several leaves, green and dim. A second map does the same for the bark. Every surface in the picture asks the maps how much sun reaches it.</p>
+  <p>The shafts are the haze lit by that sun. For every pixel of a smaller picture, a march of 32 steps goes from the eye through the air to whatever the pixel shows, adding at each step what the haze there scatters towards the eye: the sun where the maps say it reaches, brightest looking towards the sun. The haze thins upwards, drifts in patches, and leaves the first eight metres from the eye clear, so the bird near us stays crisp and dark against the brightest air.</p>
+  <p>Looking the maps up at every step was most of the cost of a frame: four scattered reads from 4096-pixel maps, at a centimetre’s detail the air cannot show. So the sun in the air is baked once into a small volume of its own, 512 by 512 by 48 in the sun’s frame, each cell the mean of sixteen looks over its footprint, and the march reads it once a step. That alone saved 4.7 milliseconds a frame (with the culling below, a frame went from 12.6 to 6.6), and against a 256-step reference the picture is the same within a grey level.</p>
+  <figure>
+    <img src="./notes/light.jpg" width="1920" height="640" alt="Three versions of one frame: the full picture; the wood without the haze, dark and clear; and the haze alone, bright shafts fanning out from the sun">
+    <figcaption>One frame, the picture without the air, and the air alone.</figcaption>
+  </figure>
+</section>
+
+<section id="bird">
+  <h2>The bird</h2>
+  <p>The bird is about 190 separate feathers on a body and head, posed every frame. Its wing is three bones whose angles are held at four places along the arm and blended smoothly between, so the wing bends as one surface, and the stroke runs out along it as a wave: the hand trails the arm. It beats slowly, a deep downstroke and a shallow upstroke as a big bird’s are, and on the way up the hand draws back and the outer primaries turn on their shafts to open slots.</p>
+  <p>Its shape is drawn. A small editor (<code>outline.html</code>) puts a photograph of a real owl seen from below behind three curves, the wing, the tail and the body with its head, and the bird is built to them: every flight feather is made as long as it takes for its tip to reach the drawn outline, the arm laid under the drawn leading edge, the body turned round the drawn half width.</p>
+  <figure>
+    <img src="./notes/outline.jpg" width="640" height="512" alt="The outline editor: the wing, the tail and the body drawn as smooth curves with points, the bird's feathers laid out under them">
+    <img src="./notes/bird.jpg" width="605" height="300" alt="The bird from straight below against pale sky: broad rounded wings, a fanned tail and a round head">
+    <figcaption>The outline as drawn over a photograph, and the bird built to it.</figcaption>
+  </figure>
+  <p>Against the sun its flight and tail feathers let the light through, golden, as an owl’s do: all of each vane beyond the coverts, more towards its free edge and tip, the dark bars showing as shadows in it. The coverts lie stacked and stay dark, so the bird keeps its dark shape.</p>
+</section>
+
+<section id="limb">
+  <h2>Out of its way</h2>
+  <p>The bird keeps one path through the wood, and at the right of its weave that path ran through a low limb of a middle-tier beech: some of its branches were in front of the bird, some through it. So, as the page opens, the bird’s swept wings and stroke are traced over the whole loop, and a limb they would touch sags out of the way, the least that clears it: lowered more the farther out from its base, smoothly from nothing at the trunk, with every twig and leaf on it, as a low beech limb hangs. It keeps its reach, so it still passes between us and the bird, under it now. Every other tree is left as it grew.</p>
+  <figure>
+    <img src="./notes/limb.jpg" width="1280" height="640" alt="The same moment in winter twice: on the left bare branches cross through the bird's wings; on the right the same limb hangs a little lower and its branches pass in front of the bird">
+    <figcaption>In winter, where the limbs show: as grown (left), and sagging under the bird (right).</figcaption>
+  </figure>
+</section>
+
+<section id="seasons">
+  <h2>Three seasons</h2>
+  <p>The buttons at the top turn the wood. In autumn each tree turns at its own pace, so some go wholly yellow with copper at the tips, some half, some stay green; within a crown the top and the outside turn first, and branch-sized patches together. A turned leaf keeps its own light and shade, a little lighter, and glows gold against the sun; the light that comes down through the leaves turns golden too.</p>
+  <p>In winter the leaves fall card by card, the earliest trees and the outsides first, but the young beeches and the low parts of the middle ones keep theirs, dried to a pale copper, as beeches do. A fallen card shows a bare beech twig drawn as the page opens. The sun’s maps are drawn again as the leaves fall, the light turns pale and grey, and the dust becomes snow. In spring the leaves come back green.</p>
+  <figure>
+    <img src="./notes/seasons.jpg" width="1920" height="640" alt="The same moment in summer, autumn and winter: green crowns; crowns turning yellow; bare grey branches in pale mist with snow">
+    <figcaption>Summer, autumn, winter.</figcaption>
+  </figure>
+</section>
+
+<section id="pictures">
+  <h2>Pictures drawn at load</h2>
+  <p>The leaves and the bark are pictures too, and they are drawn in the page as well: a spray of four ovate leaves on a reddish twig, pleated along their straight veins and mottled, laid out where the cards expect them; the bark smooth and grey, with fine lenticels, a little lichen and the eye a fallen branch leaves, repeating round a limb and along it. Each is matched to the colour and the spread of light of the library pictures it replaced, so the wood kept its look.</p>
+  <figure>
+    <img src="./notes/foliage.jpg" width="640" height="512" alt="The drawn leaf spray, four green leaves on a twig, and a strip of grey bark">
+    <figcaption>The leaf spray and the bark, as drawn.</figcaption>
+  </figure>
+</section>
+
+<section id="checks">
+  <h2>How it is checked</h2>
+  <ul>
+    <li><b>The loop.</b> The last frame and the first are drawn and compared, blurred to take out the shafts’ grain: the jump over the loop point is no bigger than an ordinary step between two frames.</li>
+    <li><b>Nothing pops.</b> Over the loop, at 30 frames a second, no tree that can be seen comes into the list of copies or leaves it.</li>
+    <li><b>Culling changes nothing.</b> The picture drawn whole tree by whole tree and lump by lump differs in fewer than ten pixels of two million.</li>
+    <li><b>The bird is clear.</b> Every point of the bird, over the loop, is at least 0.67 metres from any leaf or twig.</li>
+  </ul>
+  <p>Add <code>?gui</code> to the address for the panel and a frame meter, <code>?portrait</code> for the 540 × 960 frame it was composed in, <code>?season=0..2</code> to hold a season.</p>
+</section>
+
+<section id="credits">
+  <h2>Made with</h2>
+  <ul>
+    <li>Everything on screen is drawn in the browser with three.js, WebGPU and its shading language TSL, from code, through ssam.</li>
+    <li>The beeches follow Botaniq’s <i>Fagus sylvatica</i>, measured to grow them; nothing of Botaniq’s is shipped.</li>
+  </ul>
+</section>
+</main>
+</div>
+</body>
+</html>
