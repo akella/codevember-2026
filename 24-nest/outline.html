@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>nest: the bird's outline</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #1d1f20;
+        font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+        color: #ccc;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #help {
+        position: fixed;
+        left: 10px;
+        bottom: 10px;
+        background: #000a;
+        padding: 8px 10px;
+        border-radius: 6px;
+        pointer-events: none;
+        white-space: pre;
+      }
+      #drop {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        background: #0008;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="help"></div>
+    <div id="drop">drop the photo</div>
+    <script type="module" src="./src/outline-page.ts"></script>
+  </body>
+</html>

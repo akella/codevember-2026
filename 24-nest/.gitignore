@@ -1,0 +1,46 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+process
+output
+timelapse
+blender/*.blend
+blender/*.blend1
+
+# Botaniq: its licence covers renders, not shipping its meshes or textures, so the hazel takes (the Cycles nest
+# live, fireflies, flight, moon, pocket) and Botaniq's beeches (`?botaniq`) stay local. The beeches of the page
+# are grown and textured in code (src/beechgen.ts, src/foliage.ts)
+public/*.bin
+public/tex/
+public/pano.*
+nest.html
+fireflies.html
+flight.html
+moon.html
+pocket.html
+# big working renders (the graded stills stay)
+renders/*.exr
+renders/*_raw.png
+blender/__pycache__/

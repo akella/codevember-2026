@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>nest: under the beeches</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      body {
+        background: #333;
+      }
+      canvas {
+        display: block;
+      }
+      /* the loader: twigs woven round and round, until the wood is drawn */
+      #loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: radial-gradient(circle at 50% 42%, #1d2b2a, #0d1414 70%);
+        color: #d9cfb8;
+        font: 13px/1 ui-sans-serif, system-ui, sans-serif;
+        letter-spacing: 0.12em;
+        z-index: 3000;
+        transition: opacity 0.9s ease;
+      }
+      #loader.gone {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #loader .nest {
+        position: relative;
+        width: 64px;
+        height: 64px;
+      }
+      #loader .nest i {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        border-top-color: #b08a55;
+        border-left-color: #8a6a40;
+        animation: weave 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+      }
+      #loader .nest i:nth-child(2) {
+        inset: 7px;
+        border-top-color: #c9a46a;
+        animation-duration: 1.9s;
+        animation-direction: reverse;
+      }
+      #loader .nest i:nth-child(3) {
+        inset: 14px;
+        border-top-color: #e3c58c;
+        border-left-color: transparent;
+        animation-duration: 1.4s;
+      }
+      #loader .nest i:nth-child(4) {
+        inset: 25px;
+        border: none;
+        background: #e9dcc0;
+        animation: egg 2.4s ease-in-out infinite;
+      }
+      #loader span::after {
+        content: "";
+        animation: dots 1.6s steps(4) infinite;
+      }
+      @keyframes weave {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes egg {
+        50% {
+          transform: scale(0.7);
+          opacity: 0.6;
+        }
+      }
+      @keyframes dots {
+        0% {
+          content: "";
+        }
+        25% {
+          content: ".";
+        }
+        50% {
+          content: "..";
+        }
+        75% {
+          content: "...";
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loader"><div class="nest"><i></i><i></i><i></i><i></i></div><span>looking for nest</span></div>
+    <script type="module" src="./src/canopy-page.ts"></script>
+  </body>
+</html>
