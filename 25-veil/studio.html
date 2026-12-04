@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Veil, in a studio</title>
+    <link rel="stylesheet" href="./src/loader.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      body {
+        background: #9d978d;
+      }
+      canvas {
+        display: block;
+      }
+      /* the studio's own ground, warm grey, and a cloth a little warm */
+      #loader {
+        --sky: #7d776d;
+        --low: #a9a398;
+        --ink: #26221d;
+        --cloth: 255, 250, 240;
+      }
+      /* the day's other page, bottom right (the gallery's footer is bottom left) */
+      #pages {
+        position: fixed;
+        right: 12px;
+        bottom: 10px;
+        z-index: 1000;
+        font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        mix-blend-mode: difference;
+      }
+      #pages a {
+        color: #fff;
+        text-decoration: none;
+      }
+      #pages a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loader" role="status" aria-label="loading">
+      <div class="stage">
+        <span class="word">veiling</span>
+        <div class="veil"><i></i><i></i><i></i></div>
+      </div>
+      <small></small>
+    </div>
+    <script>
+      // (said at once, rather than a loader that never ends)
+      if (!navigator.gpu) {
+        document.getElementById("loader").classList.add("failed");
+        document.querySelector("#loader small").textContent = "this needs WebGPU: Chrome, Edge or Safari 26";
+      }
+    </script>
+    <div id="pages"><a href="./">← the veil in the hall</a></div>
+    <script type="module" src="./src/studio.ts"></script>
+  </body>
+</html>
