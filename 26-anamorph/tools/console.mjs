@@ -1,0 +1,14 @@
+import { chromium } from "playwright-core";
+import fs from "node:fs";
+import os from "node:os";
+const base = os.homedir() + "/Library/Caches/ms-playwright/chromium-1243/";
+const sub = fs.readdirSync(base).find((d) => d.startsWith("chrome-"));
+const app = fs.readdirSync(base + sub).find((d) => d.endsWith(".app"));
+const browser = await chromium.launch({ executablePath: `${base}${sub}/${app}/Contents/MacOS/${app.replace(".app", "")}`, headless: true });
+const page = await browser.newPage({ viewport: { width: 640, height: 640 } });
+page.on("pageerror", (e) => console.log("ERR", e.message.slice(0, 600)));
+page.on("console", (m) => console.log(m.type(), m.text().slice(0, 400)));
+page.on("requestfailed", (r) => console.log("FAIL", r.url()));
+await page.goto(process.argv[2]);
+await new Promise((r) => setTimeout(r, +(process.argv[3] ?? 15000)));
+await browser.close();

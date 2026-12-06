@@ -1,0 +1,105 @@
+/* What the page wears while it loads: the word, cut into bands that stand at different depths, on a stage that
+   sways. Each band is set where the eye, at one end of the sway, sees it in its place: there the word is whole, and
+   anywhere else it is in pieces (the page's own trick, with flights and bridges). Only the stage's one transform
+   moves, so it goes on while the shaders are built. The bands are made by the script in the page, which reads the
+   end of the sway from --a and --b here; loader.ts takes it off. */
+#loader {
+  --a: -23deg; /* the end of the sway at which it lines up: about the upright */
+  --b: 10deg; /* and about the level */
+  --lap: 5.6s;
+  --ink: #453d5c;
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 82% 34%, #f6dccf 0%, rgba(246, 220, 207, 0) 60%), linear-gradient(to top, #d9cfdf, #b7b2cd 110%);
+  color: var(--ink);
+  transition: opacity 1.1s ease;
+}
+#loader.done {
+  opacity: 0;
+  pointer-events: none;
+}
+#loader .stage {
+  position: relative;
+  font:
+    800 clamp(26px, 8.6vw, 96px) / 1.3 "Avenir Next",
+    Futura,
+    "Century Gothic",
+    "Trebuchet MS",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+/* the word as it is set, for its measure (and for whoever reads the page without the script): not seen */
+#loader .word {
+  display: block;
+  white-space: nowrap;
+  visibility: hidden;
+}
+#loader .word span {
+  display: inline-block;
+}
+#loader .sway {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--b)) rotateY(var(--a));
+  animation: anamorph-sway var(--lap) cubic-bezier(0.62, 0, 0.38, 1) infinite;
+  will-change: transform;
+}
+/* a band of a letter: the letter whole, all but the band cut away (the cut and the place are set by the script) */
+#loader .sway b {
+  position: absolute;
+  font-weight: inherit;
+  white-space: nowrap;
+  backface-visibility: visible;
+}
+#loader .sway b.warm {
+  color: #cf5a3e;
+}
+/* whole for a while, away to the other end, and back */
+@keyframes anamorph-sway {
+  0%,
+  16% {
+    transform: rotateX(var(--b)) rotateY(var(--a));
+  }
+  58% {
+    transform: rotateX(calc(var(--b) * -1.2)) rotateY(calc(var(--a) * -1));
+  }
+  100% {
+    transform: rotateX(var(--b)) rotateY(var(--a));
+  }
+}
+/* ready: it comes to its end from wherever it was, and stays whole while it goes */
+#loader.meeting .sway {
+  animation: none;
+  transition: transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+#loader small {
+  position: absolute;
+  bottom: 12%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font:
+    13px/1.5 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+#loader.failed .sway {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #loader .sway {
+    animation: none;
+  }
+}

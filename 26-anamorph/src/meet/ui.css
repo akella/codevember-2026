@@ -1,0 +1,125 @@
+/* What the page wears over the picture (index.html): the two lights as buttons at the top, the one it is in pressed;
+   how it works at the bottom left, above the gallery's footer, and over it a smaller link to the take that did not make it (the whale). In the cover's own ink and paper. None of it in a
+   page driven by a tool (stills, films), unless `?ui`. */
+#lights {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f7efeacc;
+  border: 1px solid #453d5c33;
+  border-radius: 22px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 24px #453d5c22;
+}
+#lights button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 15px 7px 11px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #453d5c;
+  font:
+    600 13px/1 "Avenir Next",
+    Futura,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    transform 0.15s;
+}
+#lights button svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+#lights button[data-light="dusk"] svg {
+  color: #cf5a3e;
+}
+#lights button[data-light="day"] svg {
+  color: #d99a1e;
+}
+#lights button:hover {
+  background: #453d5c14;
+}
+#lights button:active {
+  transform: scale(0.96);
+}
+#lights button[aria-pressed="true"] {
+  background: #453d5c;
+  color: #f7efea;
+  cursor: default;
+}
+#lights button[aria-pressed="true"][data-light="dusk"] svg {
+  color: #f0906f;
+}
+#lights button[aria-pressed="true"][data-light="day"] svg {
+  color: #f3c861;
+}
+#how {
+  position: fixed;
+  left: 12px;
+  bottom: 40px;
+  z-index: 2000;
+  padding: 6px 13px;
+  border-radius: 15px;
+  background: #f7efeacc;
+  border: 1px solid #453d5c33;
+  color: #453d5c;
+  font:
+    600 13px/1.3 "Avenir Next",
+    Futura,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background 0.2s;
+}
+#how:hover {
+  background: #f7efea;
+}
+#didnt {
+  position: fixed;
+  left: 12px;
+  bottom: 78px;
+  z-index: 2000;
+  padding: 4px 11px;
+  border-radius: 12px;
+  background: #f7efea99;
+  color: #453d5c;
+  font:
+    500 12px/1.3 "Avenir Next",
+    Futura,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0.85;
+  transition: opacity 0.2s;
+}
+#didnt:hover {
+  opacity: 1;
+}
+#lights button:focus-visible,
+#didnt:focus-visible,
+#how:focus-visible {
+  outline: 2px solid #cf5a3e;
+  outline-offset: 2px;
+}

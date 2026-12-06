@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anamorph Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: as the other days' notes. Contents stay at the left, one reading column, figures run wider than the text. The dusk's own colours: peach paper, violet ink, the vermilion of his shirt. */
+:root {
+  --bg: #f4ece8; --surface: #fbf6f3; --ink: #2b2540; --soft: #6b6382; --line: #decfd3; --sea: #b3401f; --sand: #5b4d8a;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #16121f; --surface: #1d1829; --ink: #ede5ee; --soft: #a79fba; --line: #322a44; --sea: #f0906f; --sand: #b6a7e6; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #16121f; --surface: #1d1829; --ink: #ede5ee; --soft: #a79fba; --line: #322a44; --sea: #f0906f; --sand: #b6a7e6; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--text); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 5rem }
+img, video { max-width: 100% }
+.sheet { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 3.5rem }
+header.top { padding-block: 2.5rem 0; grid-column: 1 / -1; display: grid; gap: 1.4rem }
+h1 { font: 700 clamp(2.3rem, 6vw, 4.1rem)/1 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance }
+.lead { font-size: 1.16rem; line-height: 1.55; max-width: 60ch; margin: 0; color: var(--ink) }
+.heroimg { width: 100%; height: auto; display: block }
+h2 { font: 700 clamp(1.55rem, 3vw, 2.05rem)/1.12 var(--display); letter-spacing: -.012em; margin: 0; text-wrap: balance }
+h3 { font: 600 1.08rem/1.3 var(--text); margin: .8rem 0 0 }
+p, ul, ol { margin: 0; max-width: 66ch }
+ul, ol { padding-left: 1.2em; display: grid; gap: .4rem }
+a { color: var(--sea) }
+code, .num { font-family: var(--mono); font-size: .88em }
+code { overflow-wrap: anywhere }
+main { display: grid; gap: 4.5rem; min-width: 0 }
+section { display: grid; gap: 1.1rem; min-width: 0; scroll-margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr) }
+nav { font-size: .93rem }
+nav b { display: block; font: 500 .74rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin-bottom: .6rem }
+nav ol { list-style: none; padding: 0; gap: 0; border-left: 1px solid var(--line) }
+nav a { display: block; padding: .28rem 0 .28rem .9rem; color: var(--soft); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px }
+nav a:hover, nav a:focus-visible { color: var(--ink); border-left-color: var(--sea) }
+@media (min-width: 980px) { .sheet { grid-template-columns: 190px minmax(0, 1fr) } nav { position: sticky; top: calc(1.5rem + env(safe-area-inset-top, 0px)); align-self: start } }
+@media (max-width: 979px) { nav ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border-left: 0 } nav a { padding-left: 0 } }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line); margin: 0 }
+.facts div { padding: .75rem .9rem .75rem 0; border-bottom: 1px solid var(--line) }
+.facts dt { font-size: .84rem; color: var(--soft) } .facts dd { margin: 0; font-weight: 600 }
+figure { margin: .4rem 0; display: grid; gap: .6rem; min-width: 0 }
+figcaption, .cap { font-size: .9rem; line-height: 1.5; color: var(--soft); max-width: 72ch; margin: 0 }
+figure img, figure video { display: block; max-width: 100%; height: auto }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px }
+.wide { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; min-width: 520px }
+th { text-align: left; font-weight: 600; font-size: .84rem; color: var(--soft); padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--line); white-space: nowrap }
+th.n { text-align: right }
+td { padding: .42rem .8rem .42rem 0; border-bottom: 1px solid var(--line); vertical-align: top }
+td.n { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right }
+tr.now td { font-weight: 600 }
+td.yes { color: var(--sand); font-weight: 600; white-space: nowrap } td.no { color: var(--sea); font-weight: 600; white-space: nowrap }
+.note { border-top: 1px solid var(--line); padding-top: .9rem; color: var(--soft); font-size: .95rem }
+.note p { max-width: 80ch }
+svg.diagram { width: 100%; height: auto; max-width: 760px; display: block }
+svg.diagram text { font: 500 12px var(--text); fill: var(--soft) }
+svg.diagram .sent { fill: var(--sea) }
+svg.diagram .kept { fill: none; stroke: var(--soft); stroke-width: 1; opacity: .55 }
+svg.diagram .old { fill: var(--sand); opacity: .45 }
+svg.diagram .arrow { stroke: var(--soft); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round }
+</style>
+</head>
+<body>
+<div class="sheet">
+<header class="top">
+  <p class="cap"><a href="./">Back to the clouds</a></p><h1>Anamorph Explained</h1>
+  <p class="lead">A man walks to the right for ever along flights of stairs and bridges that stand apart in the clouds. The eye sways slowly from side to side, and only at the two ends of its sway do the next two pieces line up; he steps across there, and the way falls apart again behind him. It loops every 35.5 seconds. The clouds are real volumes, drifting on a wind, and the light in them is worked out again every frame. Most of this page is about what it took to march through them sixty times a second: what was tried, what it bought, and what the picture would not let us keep.</p>
+  <img class="heroimg" src="./notes/hero.jpg" width="1600" height="800" alt="Pale stone towers with red roofs, flights of stairs and arched bridges standing in warm dusk clouds; a small figure in a red shirt walks along a bridge">
+  <dl class="facts">
+    <div><dt>Loop</dt><dd>35.5 s, closes on itself</dd></div>
+    <div><dt>Frame, 2000 × 2000</dt><dd>15.4 ms at first, about 10 now</dd></div>
+    <div><dt>Clouds</dt><dd>20, each there twice, from 6 files</dd></div>
+    <div><dt>Light</dt><dd>solved every frame, 0.5 m cells</dd></div>
+    <div><dt>Wait at the start</dt><dd>18 s at first, 4 now</dd></div>
+    <div><dt>Measured on</dt><dd>an M1 Max</dd></div>
+  </dl>
+</header>
+
+<nav aria-label="Contents"><b>Contents</b><ol>
+  <li><a href="#join">A way that joins twice a sway</a></li><li><a href="#parts">What is drawn how</a></li><li><a href="#ray">One ray through the clouds</a></li><li><a href="#measure">Measuring before cutting</a></li><li><a href="#worked">What worked</a></li><li><a href="#failed">What did not</a></li><li><a href="#governor">Holding sixty</a></li><li><a href="#start">The wait at the start</a></li><li><a href="#credits">Made with</a></li>
+</ol></nav>
+
+<main>
+<section id="join">
+  <h2>A way that joins twice a sway</h2>
+  <p>The eye looks down on the stone from far off with no perspective: things do not get smaller with distance. In such a picture a step towards the eye or away from it does not show at all. So two pieces of stone that are metres apart in depth can sit edge to edge on the screen, and a man can be drawn stepping from one to the other.</p>
+  <p>Here the eye turns 15 degrees to each side and back. A piece standing five or nine metres behind another slides sideways against it as the eye turns, and the two meet at one end of the sway only. The pieces are placed so that every gap ahead of him is shut at an end of the sway, the far ones at one end and the near ones at the other, in turn. His walk is timed to arrive at each gap as it shuts, and the sway is held still for the moment he steps.</p>
+  <figure>
+    <img src="./notes/join.jpg" width="1600" height="800" alt="The same bridge twice: on the left its end stands clear of the stairs beyond it, water falling from it into the clouds; on the right the eye has turned and the bridge runs straight onto the stairs">
+    <figcaption>Two and a half seconds apart. Left: the bridge he is on ends in the air. Right: the eye has reached the end of its sway, and the stairs, metres away from the bridge in depth, have slid to meet it.</figcaption>
+  </figure>
+  <p>It cannot be a closed ring of stone. Seen without perspective a closed circuit always closes on the screen, so the gaps along it add up to nothing, and a walker who only ever goes right cannot have every gap open ahead of him. So the stone is a frieze: the same 32 metres over and over along the picture, streaming to the left as he walks to the right. One lap of his walk is one period of it, and the lap’s last frame is its first.</p>
+  <figure>
+    <video src="./notes/clip.mp4" width="512" height="512" autoplay muted loop playsinline style="max-width:512px;width:100%"></video>
+    <figcaption>One lap, as it plays.</figcaption>
+  </figure>
+</section>
+
+<section id="parts">
+  <h2>What is drawn how</h2>
+  <p>Nothing here is path traced. The stone, the water, the man, his pursuer and the birds are ordinary triangles with one shadow map. The clouds are a second picture, made by sending a ray through the air for every pixel and adding up what it meets, then laid over the first where the stone is further away than the cloud.</p>
+  <figure>
+    <img src="./notes/split.jpg" width="1600" height="800" alt="One moment twice: with the clouds, and the stone alone in clear air, where the towers go down out of sight into haze">
+    <figcaption>The picture, and what the triangles alone give. Everything between the two is the march.</figcaption>
+  </figure>
+  <p>The clouds come from six files of real cloud shapes, each a block of densities a few centimetres fine. Twenty are placed about the stone, and each is there twice over, half a lap apart: it forms upwind of its place, is whole as it passes it, and thins away downwind. Their light is not painted in. Every frame, on a grid of half-metre cells, the sun’s way down through the clouds is followed, and then the light is passed from cell to cell in sixteen directions, so that a cloud is bright on the side the sun reaches, glows a little through its thin parts, and takes colour from the stone beside it. The stone is in that grid too: it shades the clouds and throws light back into them.</p>
+  <p>At the start of the work on speed, a frame of 2000 by 2000 pixels took 15.4 milliseconds, a little inside the 16.7 that sixty frames a second allow. This is where it went:</p>
+  <div class="wide"><table>
+    <thead><tr><th>Part of a frame</th><th class="n">ms</th></tr></thead>
+    <tbody>
+      <tr><td>The march through the clouds</td><td class="n">about 9</td></tr>
+      <tr><td>&emsp;of which reading the clouds at their own fineness</td><td class="n">about 6</td></tr>
+      <tr><td>&emsp;of which the short walk towards the sun at each sample</td><td class="n">1.3</td></tr>
+      <tr><td>Working out the light in the clouds</td><td class="n">2.7</td></tr>
+      <tr><td>Smoothing the stone’s edges (four samples a pixel)</td><td class="n">1.1</td></tr>
+      <tr><td>The shadow map</td><td class="n">0 to 2</td></tr>
+      <tr><td>The man, his pursuer, the birds, the flags</td><td class="n">about 0</td></tr>
+    </tbody>
+  </table></div>
+  <p>The stone is nearly free. More architecture would cost nothing that could be measured; the frame is the clouds.</p>
+</section>
+
+<section id="ray">
+  <h2>One ray through the clouds</h2>
+  <p>A ray starts at the eye’s side of the block of air and goes on until it meets stone or has gone dark. Three things keep it from doing more than it must.</p>
+  <ul>
+    <li><b>Strides through empty air.</b> A coarse grid holds, for every half-metre cell, how many cells away the nearest cloud is. Where that is far, the ray crosses that many cells in one stride. The grid is made again as the clouds drift.</li>
+    <li><b>A list in every cell.</b> Each cell also holds which clouds reach it, up to eight. A sample asks only those, each in the cloud’s own block, at its own fineness, and joins what they answer.</li>
+    <li><b>A cheap look first.</b> Before asking the fine blocks, the sample reads a coarse, blurred copy of all the clouds together. Only where that says there is cloud near does it ask.</li>
+  </ul>
+  <p>At each sample that finds cloud, the ray takes three steps towards the sun through the cloud as drawn, so that the folds of a cloud shade each other at a finer grain than the half-metre light has. Then it reads the worked-out light and adds it to the pixel, dimmed by what the ray has already passed.</p>
+  <p>The clouds’ picture is smaller than the screen’s: at most 1.6 million rays, however big the window. Each is put back among the full picture’s pixels by its neighbours at the same depth, and a pixel with no such neighbour, at the edge of a tower, marches a ray of its own.</p>
+</section>
+
+<section id="measure">
+  <h2>Measuring before cutting</h2>
+  <p>Two things had to be found before any of it could be made faster: a way to tell how long a frame takes, and a way to tell whether the picture had changed.</p>
+  <h3>Time</h3>
+  <p>Frames a second say little. The browser draws in step with the screen, so a frame of 9 milliseconds and one of 15 both show as sixty. The graphics card’s own timers, as the browser reports them on this machine, read 30 milliseconds for a frame that took 8.5. What worked is to hand the card a burst of frames at once and wait for it to say it has finished them all. Even so, the same page reads a millisecond apart from one run to the next, since the card is shared with everything else on the machine. Anything worth less than half a millisecond can only be seen by switching it on and off inside one page, many times over, and taking the middle of the differences.</p>
+  <h3>The picture</h3>
+  <p>Every change was held against a reference: the same lap, marched at half the step. The two are compared in motion, after 120 frames of the walk, because a fault that hides in a still picture often shows as a shimmer in a moving one. The measure is the usual one in decibels, where more is closer; two runs of the same settings come out between 62 and 71, since the clouds’ grain differs from frame to frame, and the page before any of this stood at 51.</p>
+  <h3>Counting</h3>
+  <p>And before guessing where a ray’s time goes, it was counted. The clouds’ picture can be made to hold, in place of colour, how many times each ray did each thing. On average a ray takes 7 or 8 strides through empty air, 23 to 30 samples beside or inside a cloud, and asks the fine blocks 8 to 12 times, of which 6 to 8 find cloud. That count settled one plan at once: a tighter map of where the clouds are, baked ahead of time, could save only the two to four wasted asks. It was never built.</p>
+</section>
+
+<section id="worked">
+  <h2>What worked</h2>
+  <h3>Asking the fine blocks less</h3>
+  <p>The cheap look first was too eager: it sent a sample to the fine blocks wherever the coarse copy was above a very low mark, and most of those asks fell in the soft margin about a cloud and came back empty. Raising the mark two and a half times left the picture where it was (77 to 84 decibels against the old one, no pixel off by more than a sixtieth of the range). A sample now also leaves at once where the cell’s list is empty, and the walk towards the sun is taken again only where it can change the pixel by more than a fiftieth. Together: 15.4 milliseconds to 13.5.</p>
+  <h3>A fault that looked like grain</h3>
+  <p>The plainest way to go faster is a longer step, and doubling it saved almost five milliseconds. It also changed the picture a great deal, and at first that looked like the price of coarse sampling: grainy rims. It was not. Each sample’s share of the pixel was being worked out over the step that came after it, and how long that step is depends on what the sample finds. Every thin rim was drawn fatter by about one step, so a longer step drew fatter clouds. Counting each sample over the stride that led to it took most of the difference away, and made every later saving possible.</p>
+  <h3>Gathering the clouds over frames</h3>
+  <p>What grain is left comes from every ray starting at a slightly different depth, so that the steps do not show as rings. If that start is moved each frame, and the frames are added up, the grain averages out and the step can be longer still. So the clouds’ picture is now mixed, a fifth new to four fifths old, with the one before it.</p>
+  <ul>
+    <li>The old picture is read where that bit of cloud was a frame ago: the eye’s turn and the wind’s drift are undone first.</li>
+    <li>It is thrown away where the stone’s depth there does not match (something has come in front), and held within what the new frame’s neighbours show, so that nothing leaves a trail.</li>
+    <li>How see-through a pixel is gets mixed as a thickness, not as a share of light let through. Mixing the share itself makes every rim thinner than it is.</li>
+    <li>The starts come from blue noise, a pattern with no clumps in it, made as the page opens and shifted every frame by the golden ratio.</li>
+  </ul>
+  <p>One trap: the renderer does not draw a picture that nothing reads. The small picture of depths that the old clouds are checked against was only ever copied from, so it stayed empty, every old pixel was thrown away, and the numbers still looked believable. It showed when the picture was no smoother than without.</p>
+  <figure>
+    <img src="./notes/grain.jpg" width="1800" height="598" alt="Three enlargements of the same cloud: the first slightly speckled, the second smooth, the third smooth and a little softer">
+    <figcaption>Enlarged, in motion. Left: as it was, a step of 8 cm. Middle: gathered over frames at 12 cm, what the page does now. Right: gathered at 16 cm.</figcaption>
+  </figure>
+  <h3>Half the rays a frame</h3>
+  <p>With the frames being added up anyway, a ray need not be sent every frame. Half are sent, in a checkerboard that swaps each frame; the other half keep what they had. A ray whose old value was thrown away, with nothing of its own this frame, takes the mean of the neighbours that were sent, at its own depth.</p>
+  <figure>
+    <svg class="diagram" viewBox="0 0 712 146" role="img" aria-label="A checkerboard of rays: half of them are marched each frame, packed into a picture half as wide, and put back between the rays kept from the frame before"><rect x="10" y="34" width="24" height="24" class="sent"/><rect x="36" y="34" width="24" height="24" class="kept"/><rect x="62" y="34" width="24" height="24" class="sent"/><rect x="88" y="34" width="24" height="24" class="kept"/><rect x="114" y="34" width="24" height="24" class="sent"/><rect x="140" y="34" width="24" height="24" class="kept"/><rect x="166" y="34" width="24" height="24" class="sent"/><rect x="192" y="34" width="24" height="24" class="kept"/><rect x="10" y="60" width="24" height="24" class="kept"/><rect x="36" y="60" width="24" height="24" class="sent"/><rect x="62" y="60" width="24" height="24" class="kept"/><rect x="88" y="60" width="24" height="24" class="sent"/><rect x="114" y="60" width="24" height="24" class="kept"/><rect x="140" y="60" width="24" height="24" class="sent"/><rect x="166" y="60" width="24" height="24" class="kept"/><rect x="192" y="60" width="24" height="24" class="sent"/><rect x="10" y="86" width="24" height="24" class="sent"/><rect x="36" y="86" width="24" height="24" class="kept"/><rect x="62" y="86" width="24" height="24" class="sent"/><rect x="88" y="86" width="24" height="24" class="kept"/><rect x="114" y="86" width="24" height="24" class="sent"/><rect x="140" y="86" width="24" height="24" class="kept"/><rect x="166" y="86" width="24" height="24" class="sent"/><rect x="192" y="86" width="24" height="24" class="kept"/><rect x="10" y="112" width="24" height="24" class="kept"/><rect x="36" y="112" width="24" height="24" class="sent"/><rect x="62" y="112" width="24" height="24" class="kept"/><rect x="88" y="112" width="24" height="24" class="sent"/><rect x="114" y="112" width="24" height="24" class="kept"/><rect x="140" y="112" width="24" height="24" class="sent"/><rect x="166" y="112" width="24" height="24" class="kept"/><rect x="192" y="112" width="24" height="24" class="sent"/><rect x="304" y="34" width="24" height="24" class="sent"/><rect x="330" y="34" width="24" height="24" class="sent"/><rect x="356" y="34" width="24" height="24" class="sent"/><rect x="382" y="34" width="24" height="24" class="sent"/><rect x="304" y="60" width="24" height="24" class="sent"/><rect x="330" y="60" width="24" height="24" class="sent"/><rect x="356" y="60" width="24" height="24" class="sent"/><rect x="382" y="60" width="24" height="24" class="sent"/><rect x="304" y="86" width="24" height="24" class="sent"/><rect x="330" y="86" width="24" height="24" class="sent"/><rect x="356" y="86" width="24" height="24" class="sent"/><rect x="382" y="86" width="24" height="24" class="sent"/><rect x="304" y="112" width="24" height="24" class="sent"/><rect x="330" y="112" width="24" height="24" class="sent"/><rect x="356" y="112" width="24" height="24" class="sent"/><rect x="382" y="112" width="24" height="24" class="sent"/><rect x="494" y="34" width="24" height="24" class="sent"/><rect x="520" y="34" width="24" height="24" class="old"/><rect x="546" y="34" width="24" height="24" class="sent"/><rect x="572" y="34" width="24" height="24" class="old"/><rect x="598" y="34" width="24" height="24" class="sent"/><rect x="624" y="34" width="24" height="24" class="old"/><rect x="650" y="34" width="24" height="24" class="sent"/><rect x="676" y="34" width="24" height="24" class="old"/><rect x="494" y="60" width="24" height="24" class="old"/><rect x="520" y="60" width="24" height="24" class="sent"/><rect x="546" y="60" width="24" height="24" class="old"/><rect x="572" y="60" width="24" height="24" class="sent"/><rect x="598" y="60" width="24" height="24" class="old"/><rect x="624" y="60" width="24" height="24" class="sent"/><rect x="650" y="60" width="24" height="24" class="old"/><rect x="676" y="60" width="24" height="24" class="sent"/><rect x="494" y="86" width="24" height="24" class="sent"/><rect x="520" y="86" width="24" height="24" class="old"/><rect x="546" y="86" width="24" height="24" class="sent"/><rect x="572" y="86" width="24" height="24" class="old"/><rect x="598" y="86" width="24" height="24" class="sent"/><rect x="624" y="86" width="24" height="24" class="old"/><rect x="650" y="86" width="24" height="24" class="sent"/><rect x="676" y="86" width="24" height="24" class="old"/><rect x="494" y="112" width="24" height="24" class="old"/><rect x="520" y="112" width="24" height="24" class="sent"/><rect x="546" y="112" width="24" height="24" class="old"/><rect x="572" y="112" width="24" height="24" class="sent"/><rect x="598" y="112" width="24" height="24" class="old"/><rect x="624" y="112" width="24" height="24" class="sent"/><rect x="650" y="112" width="24" height="24" class="old"/><rect x="676" y="112" width="24" height="24" class="sent"/><path class="arrow" d="M232 85H288m-7 -5l7 5l-7 5"/><path class="arrow" d="M422 85H478m-7 -5l7 5l-7 5"/><text x="10" y="20">the picture’s rays: this frame’s half</text><text x="304" y="20">marched, packed</text><text x="494" y="20">put back among last frame’s</text></svg>
+    <figcaption>The sent half is packed into a picture half as wide before it is marched.</figcaption>
+  </figure>
+  <p>The packing matters. The first try kept the full-size picture and told every other pixel to stop at once; that saved half a millisecond. Most likely the card runs neighbouring pixels together, and those that stop at once still wait for the ones beside them. Packed side by side, every pixel has work, and the saving is 1.3 milliseconds.</p>
+  <div class="wide"><table>
+    <thead><tr><th>The page, 2000 × 2000, dusk, in motion</th><th class="n">Against the reference</th><th class="n">Frame</th></tr></thead>
+    <tbody>
+      <tr><td>Before gathering: step 8 cm, every ray</td><td class="n">51.4 dB</td><td class="n">12.6 ms</td></tr>
+      <tr><td>Gathered over frames, blue noise, step 12 cm</td><td class="n">51.1 dB</td><td class="n">11.6 ms</td></tr>
+      <tr class="now"><td>And half the rays a frame (as the page is)</td><td class="n">50.9 dB</td><td class="n">10.5 ms</td></tr>
+      <tr><td>The same at a step of 16 cm (in the panel, for a slow card)</td><td class="n">47.8 dB</td><td class="n">7.6 ms</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">Each table here was timed in one sitting, its rows against each other. Between sittings the same page reads a millisecond or two apart, so compare within a table. Timed again as this was written, all in one page: 16.6 ms with the eager look, 14.7 before gathering, 9.7 as the page is.</p>
+</section>
+
+<section id="failed">
+  <h2>What did not</h2>
+  <p>As much was thrown away as kept. Each of these was built, measured and taken out again, or measured and not built.</p>
+  <div class="wide"><table>
+    <thead><tr><th>Tried</th><th>What happened</th></tr></thead>
+    <tbody>
+      <tr><td>A longer step as the ray gets darker</td><td>49 dB.</td></tr>
+      <tr><td>The fine blocks only while the ray is still mostly clear</td><td>53 dB.</td></tr>
+      <tr><td>The mark for the cheap look raised further</td><td>60 dB, just under what two runs of the same settings give.</td></tr>
+      <tr><td>A double step only inside thick cloud</td><td>Same picture, no time saved. The time is in thin cloud and the air beside it.</td></tr>
+      <tr><td>The light worked out in turns, one direction a frame</td><td>Saves 0.45 ms; 46 dB and one pixel in a hundred visibly off. Every fourth frame: 42 dB.</td></tr>
+      <tr><td>Skipping every other pixel inside a full-size picture</td><td>0.5 ms where packing them gives 1.3.</td></tr>
+      <tr><td>The shadow map drawn once and slid along with the stone</td><td>0 to 1.2 ms, 0.8 in the middle. Under the millisecond set as worth the trouble.</td></tr>
+      <tr><td>A baked, tighter map of where the clouds are</td><td>Not built: the count showed at most a millisecond in it.</td></tr>
+    </tbody>
+  </table></div>
+  <p>The light is the one worth a word. It looked like the easy saving, since light changes slowly. But the stone slides through the grid all the time, and the light in each cell is always a little behind where the stone now is. Doing less of it each frame does not just delay the answer; it leaves it further behind, and that shows.</p>
+</section>
+
+<section id="governor">
+  <h2>Holding sixty</h2>
+  <p>On a slower card all of this is still too much, and on a faster screen the page would draw 120 frames a second to no purpose. So the page watches itself.</p>
+  <p>It cannot ask how much time is left over. The card’s timers are wrong, and the time from handing over a frame to hearing it is done never falls below about ten milliseconds whatever the work. What can be seen is whether the card keeps up: when it does, its “done” calls come one a screen beat; when it does not, they come as far apart as a frame’s work takes. If the middle gap over half a second is an eighth over the beat, the page does less: first fewer rays for the clouds, down to a third, then fewer pixels for everything. If it has been in time for two seconds it tries a fifth more, watches that for two seconds, and goes straight back if it fails.</p>
+  <p>The first version went up and down for ever at a load just on the edge. Now a level that failed is remembered and not tried again for ten seconds, then twenty, up to two minutes; a change of window size forgets it.</p>
+  <p>On a screen faster than sixty the page draws every second beat (or third, or fourth), found from how close together the browser’s own frame times come. That part has only been tried on a sixty-beat screen.</p>
+</section>
+
+<section id="start">
+  <h2>The wait at the start</h2>
+  <p>The page used to sit under its cover for 18 seconds. Three things are worked out before the first picture, off the main thread: where clouds may not be (his way, and everything between it and the eye, at each end of the sway), the stone’s shadow in the air, and a map of how the wind goes round the stone, so that clouds part at a tower instead of passing through it. Then the light is given time to settle.</p>
+  <div class="wide"><table>
+    <thead><tr><th>At the start</th><th class="n">Was</th><th class="n">Is</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>Where clouds may not be</td><td class="n">8.0 s</td><td class="n">0.6 s</td><td>Every cell asked every stretch of his way: 348,000 cells, 92 stretches, 5 turns of the eye. Now the stretches are sorted into squares of the flat picture, and a cell asks its own square.</td></tr>
+      <tr><td>The clouds laid out in one block, and a first go at their light</td><td class="n">about 1.5 s</td><td class="n">0</td><td>Left from when the clouds stood still. The moving page lays them out on the card every frame and never read it.</td></tr>
+      <tr><td>The wind round the stone</td><td class="n">4.6 s</td><td class="n">2.8 s</td><td>Its smoothing looked at every cell 240 times; now only at cells next to one that changed. And it runs beside the rest, on a thread of its own.</td></tr>
+      <tr><td>Letting the light settle</td><td class="n">2.0 s</td><td class="n">0.8 s</td><td>Measured: the picture is within its own grain 40 frames after the wind map lands. It used to wait 120.</td></tr>
+      <tr class="now"><td>Until the picture is settled</td><td class="n">18.3 s</td><td class="n">4.3 s</td><td>The cover starts to go half a second before that, since its going takes that long.</td></tr>
+    </tbody>
+  </table></div>
+  <p>None of it changed what is worked out: the three volumes come out the same to the last byte as before. The lesson was the old one. The log said “clouds: 9927 ms”, the clouds were the obvious thing to cut, and cutting them saved one second of ten. Timing the parts found the other eight in a loop nobody would have suspected.</p>
+  <p>The cover itself is the page’s idea in small. The word is cut into bands that hang at different depths on a stage that sways; seen from one end of the sway they make the word, and from anywhere else they are scattered. It is one style-sheet animation, so it keeps moving while the page is busy building its shaders.</p>
+</section>
+
+<section id="credits">
+  <h2>Made with</h2>
+  <ul>
+    <li>Drawn in the browser with three.js on WebGPU, in its shading language TSL, through ssam. The light in the clouds and the laying out of the clouds are compute shaders.</li>
+    <li>The cloud shapes are from JangaFX’s free CloudPack (CC0), six of them, packed to 4.6 MB.</li>
+    <li>The man is the author’s own figure; his walk is a Mixamo clip, refitted to stairs foot by foot.</li>
+    <li>Two lights, at the top of the page: dusk, a low sun behind the stone with lamps lit in the doors, and day, a high sun in front and everything blue. Only colours and the sun’s place differ; the clouds’ light follows by itself.</li>
+  </ul>
+  <figure>
+    <img src="./notes/lights.jpg" width="1600" height="800" alt="The same moment at dusk, warm and violet, and by day, blue and white">
+    <figcaption>Dusk and day.</figcaption>
+  </figure>
+  <p>Add <code>?light=day</code> to the address to open by day, <code>?govern=0</code> to let it draw all of the picture whatever the pace, and <code>?gui</code> for a frame meter and the panel: it has the march’s settings, each with a switch to turn it off.</p>
+</section>
+</main>
+</div>
+</body>
+</html>
