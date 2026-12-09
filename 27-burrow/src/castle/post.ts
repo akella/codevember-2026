@@ -39,6 +39,8 @@ export const POST = {
   frame: uniform(0),
   /** HDR: highlight peak relative to SDR/paper white (203 nits). 4 → ~810 nits */
   hdrHeadroom: uniform(4.0),
+  /** on an HDR canvas: 1 shows the HDR picture, 0 the SDR one (the switch at the top of the page) */
+  hdr: uniform(1),
 };
 
 /* ------------------------------------------------------------------- HDR */
@@ -141,7 +143,8 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   const pipeline = new RenderPipeline(renderer);
   pipeline.outputColorTransform = false;
   // live HDR preview: extended-range sRGB on a float canvas (1 = SDR white, highlights above)
-  pipeline.outputNode = hdrPreview ? vec4(sRGBTransferOETF(expand709(sdr)) as N, 1) : vec4(sdr, 1);
+  // (in extended range, values up to 1 look exactly as on a plain canvas: SDR is the SDR picture as is)
+  pipeline.outputNode = hdrPreview ? vec4(POST.hdr.greaterThan(0.5).select(sRGBTransferOETF(expand709(sdr)), sdr) as N, 1) : vec4(sdr, 1);
 
   /** a second output of the same chain, encoded for HDR video (render it into a float target) */
   const hdrPipeline = (transfer: "hlg" | "pq") => {

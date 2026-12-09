@@ -168,7 +168,7 @@ td.n { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabula
   <h2>Haze and light</h2>
   <p>Light is painted, not physical. Diffuse light wraps around the forms, and leaves and petals glow when the sun is behind them. Shadows come from one sun shadow map that follows the rider, filled with lilac sky light. The ridges on the horizon are layered cards: each sits a little higher than the one in front, has a sunlit crest, and fills with haze toward its foot.</p>
   <p>The haze needed one correction. Blending from a warm near haze to a blue far one passes through grey in between, and on an HDR screen that grey band showed as a gradient across the hills. Each haze gradient now stays within one family of hue, green-blue to sky-blue, so the blend never crosses grey. The cottages have the opposite problem. Under a sun from behind, their thatch and walls came out the same colour. So their key light is skewed away from the true sun, which makes the walls and the roof face it differently and lets the roof read.</p>
-  <p>The image is graded in display space, with bloom, a cool vignette, film grain and motion blur. On an HDR display (<code>?hdr</code>) the graded picture is stretched the way a gain map does it: everything up to paper white stays exactly as in SDR, and only the bright end, which is the clouds, the whitewash, the castle and the sky near the sun, rises above it.</p>
+  <p>The image is graded in display space, with bloom, a cool vignette, film grain and motion blur. On an HDR display, an XDR screen or an HDR monitor with HDR on, the page draws into a half-float canvas, and a switch at the top lets you compare SDR and HDR. In HDR the graded picture is stretched the way a gain map does it: everything up to paper white stays exactly as in SDR, and only the bright end, which is the clouds, the whitewash, the castle and the sky near the sun, rises above it. SDR shows the same picture with nothing above white. On an ordinary screen there is nothing to compare, so the switch isn’t shown.</p>
 </section>
 
 <section id="weight">
@@ -196,7 +196,7 @@ td.n { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabula
     <li><b>The rider is sharp.</b> The camera rides along, so the rider should hardly blur while the ground streaks. At first the rider smeared. For a skinned mesh that moves, three.js measures the motion of its bones through the mesh's own matrix one time too many, which counts the frame's travel twice. The rider's meshes are now pinned to the world origin. Their bones still carry them, so the picture is identical, and the motion vectors are now exact.</li>
     <li><b>The scarf.</b> Checked over the cloak through the loop, with the waves on, from close up.</li>
   </ul>
-  <p>Add <code>?colors</code> to the address for the colour panel, <code>?q=mid</code> or <code>?q=low</code> for a lighter scene, <code>?hdr</code> for HDR on an HDR screen, and <code>?size=1024</code> for the square frame the film was made in. Press <kbd>p</kbd> to pause and <kbd>h</kbd> to hide the links.</p>
+  <p>Add <code>?colors</code> to the address for the colour panel, <code>?q=mid</code> or <code>?q=low</code> for a lighter scene, <code>?hdr=0</code> to keep an HDR screen in SDR, and <code>?size=1024</code> for the square frame the film was made in. Press <kbd>p</kbd> to pause and <kbd>h</kbd> to hide the links.</p>
 </section>
 
 <section id="credits">

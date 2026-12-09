@@ -1,4 +1,5 @@
 import { onProgress, progress, whenIdle } from "./loading"; // first: listens before any texture starts
+import { createRangeSwitch } from "./rangeSwitch";
 import type { Sketch, SketchSettings } from "ssam";
 import { ssam } from "ssam";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -467,6 +468,8 @@ const sketch: Sketch<"webgpu"> = async ({ wrap, canvas, width, height, pixelRati
     }
     stats.update();
   };
+
+  createRangeSwitch(() => paused && lastPlayhead >= 0 && renderAt(lastPlayhead));
 
   // the page's loader (index.html): progress from three's loading manager, gone once the rider,
   // the cloth and every texture are in and the first frames have been drawn
