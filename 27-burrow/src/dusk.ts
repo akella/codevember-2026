@@ -1,0 +1,689 @@
+/**
+ * The race at dusk, in the ball pit: the same five plush burrowers (race.ts is the daylight take), each with a
+ * lantern on a springy stalk, racing a lap that repeats exactly (LAP seconds, runs.ts): they overtake, one tunnels
+ * under the balls to the front, one leaps over the pack, and the eye comes down by the balls to meet it.
+ *
+ * What is new against race.ts:
+ *   the lanterns    their light is lamps folded into the networks' last layer like the sun's (free, however many):
+ *                   each creature is lit by its own and its neighbours' as they move, the balls by all of them
+ *                   (pit.ts `lanterns`), the faces too; each stalk is a damped spring, so the light swings
+ *   springy fur     the coat's lag is a spring (it overshoots and settles), every hair lags by its own share, and the
+ *                   coat puffs out when it lands (fur.ts `springy`)
+ *   coloured bounce the balls' colour and the lanterns' pools thrown up from below, and the neighbours' colour off
+ *                   their sides
+ *   the eye         round the pack once a lap, and down by the balls for the leap
+ *   the loop        everything is a function of the lap but the pit's balls (a simulation): the ground repeats every
+ *                   lap, the springs settle into it, the sky drifts whole cells a lap
+ *
+ *   ?orbit             a free eye
+ *   ?t=12              start at that second (and with ?still, stay there)
+ *   ?relight=3         coats relit a frame
+ */
+import type { Sketch, SketchSettings } from "ssam";
+import { ssam } from "ssam";
+import { bloom } from "three/examples/jsm/tsl/display/BloomNode.js";
+import { dof } from "three/examples/jsm/tsl/display/DepthOfFieldNode.js";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import GUI from "three/examples/jsm/libs/lil-gui.module.min.js";
+import {
+  abs,
+  cross,
+  dot,
+  exp,
+  float,
+  floor,
+  fract,
+  hash,
+  length,
+  max,
+  mix,
+  normalize,
+  pass,
+  positionGeometry,
+  pow,
+  screenUV,
+  select,
+  smoothstep,
+  uniform,
+  uv,
+  vec2,
+  vec3,
+  vec4,
+} from "three/tsl";
+import {
+  AdditiveBlending,
+  Color,
+  CylinderGeometry,
+  Matrix3,
+  Matrix4,
+  Mesh,
+  MeshBasicNodeMaterial,
+  NeutralToneMapping,
+  PerspectiveCamera,
+  RenderPipeline,
+  Scene,
+  SphereGeometry,
+  Sprite,
+  SpriteNodeMaterial,
+  Vector2,
+  Vector3,
+  Vector4,
+  WebGPURenderer,
+} from "three/webgpu";
+import { createFace } from "./creature/face";
+import { createCoat, NEAR } from "./creature/fur";
+import { load } from "./creature/load";
+import { env } from "./env";
+import { createPit } from "./pit";
+import { height } from "./ground";
+import { PACE, pose, velocity } from "./hop";
+import { HERO, LAP, LEAP_LANDS, RUNS } from "./runs";
+
+const QUERY = new URLSearchParams(location.search);
+const T = Math.PI * 2;
+
+const sketch: Sketch<"webgpu"> = async ({ wrap, canvas, width, height: H, pixelRatio }) => {
+  if (import.meta.hot) {
+    import.meta.hot.dispose(() => wrap.dispose());
+    import.meta.hot.accept(() => wrap.hotReload());
+  }
+  const renderer = new WebGPURenderer({ canvas, antialias: false });
+  renderer.setSize(width, H);
+  renderer.setPixelRatio(pixelRatio);
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  await renderer.init();
+
+  const camera = new PerspectiveCamera(36, width / H, 0.2, 120);
+  const controls = QUERY.has("orbit") ? new OrbitControls(camera, canvas) : null;
+  const scene = new Scene();
+  const data = await load("mochi");
+
+  // ---- light: a low sun behind the race, a cool sky, the lanterns
+
+  const look = {
+    key: new Vector3(-0.9, 0.24, 0.12),
+    keyColour: new Color(1.0, 0.58, 0.38),
+    keyPower: 1.9,
+    rim: new Vector3(0.5, 0.5, -0.75),
+    rimColour: new Color(0.55, 0.62, 1.0),
+    rimPower: 0.9,
+    sky: new Color(0.58, 0.48, 0.9),
+    skyPower: 0.32,
+    bounce: 0.5,
+    haze: new Color(0.62, 0.4, 0.55),
+    /** a lantern's power: a white wall a metre off comes out this bright */
+    lantern: 3.5,
+    /** the neighbours' colour off their sides */
+    neighbours: 0.5,
+  };
+  const u = {
+    key: uniform(new Vector3()),
+    keyColour: uniform(new Vector3()),
+    rim: uniform(new Vector3()),
+    rimColour: uniform(new Vector3()),
+    sky: uniform(new Vector3()),
+    haze: uniform(new Vector3()),
+  };
+  const sky = new Vector3();
+  const setLight = () => {
+    u.key.value.copy(look.key).normalize();
+    u.keyColour.value.set(look.keyColour.r, look.keyColour.g, look.keyColour.b).multiplyScalar(look.keyPower);
+    u.rim.value.copy(look.rim).normalize();
+    u.rimColour.value.set(look.rimColour.r, look.rimColour.g, look.rimColour.b).multiplyScalar(look.rimPower);
+    sky.set(look.sky.r, look.sky.g, look.sky.b).multiplyScalar(look.skyPower);
+    u.sky.value.copy(sky);
+    u.haze.value.set(look.haze.r, look.haze.g, look.haze.b);
+  };
+  setLight();
+  const lanternColour = RUNS.map((r) => new Vector3(...r.lantern));
+  const lanterns = {
+    at: RUNS.map(() => uniform(new Vector4(0, -99, 0, 0))),
+    colour: RUNS.map((_, i) => uniform(lanternColour[i].clone())),
+  };
+
+  // ---- the sky: dusk, the sun's glow low where it is, bubbles drifting (whole cells a lap, so they come round)
+
+  const aspect = uniform(width / H);
+  const sunAt = uniform(new Vector2(0.5, 2));
+  {
+    const uvs = vec2(screenUV.x.mul(aspect), screenUV.y.oneMinus());
+    let c: any = mix(vec3(0.98, 0.52, 0.42), vec3(0.52, 0.32, 0.56), smoothstep(0.3, 0.62, uvs.y));
+    c = mix(c, vec3(0.16, 0.13, 0.33), smoothstep(0.58, 1.05, uvs.y));
+    const toSun = length(vec2(screenUV.x.sub(sunAt.x).mul(aspect), screenUV.y.sub(sunAt.y)));
+    c = c.add(vec3(1.0, 0.72, 0.42).mul(exp(toSun.mul(-5)).mul(0.55).add(exp(toSun.mul(-28)).mul(0.9))));
+    for (const [scale, speed, amount] of [
+      [5, 0.012, 0.18],
+      [8, 0.02, 0.14],
+      [3, 0.007, 0.16],
+    ] as const) {
+      const rx = Math.round(0.05 * scale * LAP) / LAP;
+      const ry = Math.max(1, Math.round(speed * scale * LAP)) / LAP;
+      const p = uvs.mul(scale).add(vec2(env.time.mul(-rx), env.time.mul(ry)));
+      const cell = floor(p);
+      const f = fract(p).sub(0.5);
+      const id = cell.x.add(cell.y.mul(57.0)).add(scale * 13);
+      const there = select(hash(id).greaterThan(0.7), float(1), float(0));
+      const off = vec2(hash(id.add(1)), hash(id.add(2))).sub(0.5).mul(0.5);
+      const r = hash(id.add(3)).pow(2).mul(0.3).add(0.1);
+      const dist = length(f.sub(off)).div(r);
+      const disc = float(1).sub(smoothstep(0.82, 1.0, dist));
+      const ring = smoothstep(0.6, 0.95, dist).mul(disc);
+      const glow = disc.mul(0.25).add(ring.mul(0.6)).mul(amount).mul(smoothstep(0.3, 0.6, uvs.y));
+      c = mix(c, c.add(vec3(0.6, 0.55, 0.7)), glow.mul(there));
+    }
+    scene.backgroundNode = c;
+  }
+
+  // ---- the ball pit, at dusk: violet where the sun misses a ball, warm where it is on it, and the lanterns' pools
+
+  const strip = { back: 24, front: 24, zMin: -14, zMax: 12, bodies: RUNS.length };
+  const tone = { shade: uniform(new Vector3(0.3, 0.25, 0.5)), lit: uniform(new Vector3(0.9, 0.6, 0.48)) };
+  const pit = createPit(strip, { ...u, lanterns, tone });
+  scene.add(...pit.meshes);
+  // (fewer balls in the air than by day: the pack has to be seen through them, the overtaking is the story)
+  pit.uniforms.throwing.value = +(QUERY.get("throwing") ?? 0.5);
+
+  // ---- the burrowers
+
+  const coat = createCoat(data, RUNS.length, { pile: true, floating: true, springy: true });
+  coat.pile.occlusion.value = 0.5;
+  coat.pile.shadow.value = 0.35;
+  coat.floating.shade.value = 0.45;
+  coat.floating.over.value = 0.6;
+  coat.paint.amount.value = 1;
+  const faces = createFace({ key: u.key, keyColour: u.keyColour, sky: u.sky });
+  const proxyGeometry = new SphereGeometry(1, 24, 12);
+  const proxyMaterial = new MeshBasicNodeMaterial();
+  proxyMaterial.colorWrite = false;
+  proxyMaterial.transparent = true;
+  proxyMaterial.depthWrite = true;
+
+  // a stalk: a tube along a cubic from its root (in the fur) to its lantern, every ring placed on the card
+  const tube = new CylinderGeometry(1, 1, 1, 7, 20, true);
+  const bobGeometry = new SphereGeometry(1, 20, 12);
+  const makeStalk = (i: number, size: number) => {
+    const p = [0, 1, 2, 3].map(() => uniform(new Vector3()));
+    const t = positionGeometry.y.add(0.5);
+    const s = t.oneMinus();
+    const at = p[0].mul(s.mul(s).mul(s)).add(p[1].mul(s.mul(s).mul(t).mul(3))).add(p[2].mul(s.mul(t).mul(t).mul(3))).add(p[3].mul(t.mul(t).mul(t)));
+    const along = normalize(
+      p[1].sub(p[0]).mul(s.mul(s).mul(3)).add(p[2].sub(p[1]).mul(s.mul(t).mul(6))).add(p[3].sub(p[2]).mul(t.mul(t).mul(3))).add(vec3(0, 1e-5, 0)),
+    );
+    const ref = select(abs(along.y).lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0));
+    const side = normalize(cross(along, ref));
+    const other = cross(along, side);
+    const nrm = side.mul(positionGeometry.x).add(other.mul(positionGeometry.z));
+    const radius = mix(float(0.075), float(0.035), t).mul(size);
+    const material = new MeshBasicNodeMaterial();
+    material.positionNode = at.add(nrm.mul(radius));
+    const own = vec3(...lanternColour[i].toArray());
+    const body = new Color(RUNS[i].colour);
+    // pink-ish where it leaves the fur, the lantern's colour towards it; lit softly, and by the lantern near it
+    const base = mix(vec3(body.r, body.g, body.b).mul(vec3(1.0, 0.72, 0.82)), own, smoothstep(0.4, 1, t));
+    const wrapped = max(dot(nrm, u.key).add(0.5).div(1.5), 0);
+    const near = exp(t.oneMinus().mul(-6)).mul(2.2);
+    material.colorNode = base.mul(u.sky.mul(1.2).add(u.keyColour.mul(wrapped).mul(0.6)).add(own.mul(near)));
+    const stalk = new Mesh(tube, material);
+    stalk.frustumCulled = false;
+    // the lantern, and its glow round it
+    const bobMaterial = new MeshBasicNodeMaterial();
+    bobMaterial.colorNode = own.mul(6).add(vec3(1.2));
+    const bob = new Mesh(bobGeometry, bobMaterial);
+    bob.matrixAutoUpdate = false;
+    const haloMaterial = new SpriteNodeMaterial();
+    const d = length(uv().sub(0.5)).mul(2);
+    haloMaterial.colorNode = own.mul(pow(max(float(1).sub(d), 0), 2.6).mul(2.2));
+    haloMaterial.blending = AdditiveBlending;
+    haloMaterial.transparent = true;
+    haloMaterial.depthWrite = false;
+    const halo = new Sprite(haloMaterial);
+    scene.add(stalk, bob, halo);
+    return { p, stalk, bob, halo };
+  };
+
+  const runners = RUNS.map((r, i) => {
+    const c = new Color(r.colour);
+    const creature = coat.spawn({
+      colour: new Vector3(c.r, c.g, c.b),
+      colour2: new Vector3(c.r, c.g, c.b),
+      axis: new Vector3(0, 1, 0),
+      patch: new Vector4(5, 6, 0, 1),
+      fluff: new Vector3(1, 1, 1),
+      pear: 0,
+      seed: i * 37,
+    });
+    const group = creature.group;
+    group.matrixAutoUpdate = false;
+    const face = faces.make();
+    group.add(face.mesh);
+    scene.add(group);
+    const proxy = new Mesh(proxyGeometry, proxyMaterial);
+    proxy.matrixAutoUpdate = false;
+    proxy.renderOrder = 20;
+    scene.add(proxy);
+    const stalk = makeStalk(i, r.size);
+    return {
+      r,
+      creature,
+      group,
+      face,
+      proxy,
+      stalk,
+      colour: new Vector3(c.r, c.g, c.b),
+      pose: pose(r, 0),
+      // its coat's springs (the lag, and the puff), and its lantern's
+      sway: new Vector3(),
+      swayV: new Vector3(),
+      puff: 0,
+      puffV: 0,
+      tip: new Vector3(NaN, 0, 0),
+      tipV: new Vector3(),
+      lantern: new Vector3(),
+    };
+  });
+
+  // ---- the eye
+
+  // Round the pack once a lap: the sun at our back as they run away from it (lit full face), past their side (the
+  // terminator), to ahead of them looking back into it (the light through their fluff), which is when the leap
+  // comes; there it comes down by the balls in the show-off's lane, just past where it lands, looking back and up
+  // at it, wider, and goes back up after.
+  const follow = { x: 0, v: 0, z: 0, zv: 0, d: -1, dv: 0 };
+  const aim = { at: new Vector3(), v: new Vector3(), set: false };
+  const lead = () => runners.reduce((s, b) => s + b.pose.at.x, 0) / runners.length;
+  const FRONT = LEAP_LANDS - LAP / 2;
+  const turnAt = (c: number) => -0.2 - 0.95 * Math.cos(((c - FRONT) * T) / LAP) + 0.04 * Math.sin((c * T * 3) / LAP + 1.3);
+  const needed = (turn: number) => {
+    const mid = lead();
+    const rx = Math.cos(turn);
+    const rz = -Math.sin(turn);
+    const across = runners.reduce(
+      (m, b) => Math.max(m, Math.abs((b.pose.at.x - mid) * rx + (b.pose.at.z - follow.z) * rz) + b.r.size * 1.7),
+      0,
+    );
+    const half = Math.atan(Math.tan(((camera.fov / 2) * Math.PI) / 180) * camera.aspect);
+    // (the whole pack in the picture, the overtaking is the story; and none of them nearer than 8 m)
+    const fit = Math.min(Math.max((across / Math.tan(half)) * 0.95 + 2, 14), 23);
+    const rx2 = Math.sin(turn);
+    const rz2 = Math.cos(turn);
+    const nearest = runners.reduce((m, b) => Math.max(m, (b.pose.at.x - mid) * rx2 + (b.pose.at.z - follow.z) * rz2), 0);
+    return Math.max(fit, nearest + 11.5);
+  };
+  const damp = (at: number, v: number, want: number, w: number, dt: number) => {
+    v += (w * w * (want - at) - 2 * w * v) * dt;
+    return [at + v * dt, v];
+  };
+  const smooth = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  /** how far down by the balls the eye is (0..1), and when this lap's leap lands */
+  const dipAt = (c: number) => {
+    const landsAt = LEAP_LANDS + LAP * Math.round((c - LEAP_LANDS) / LAP);
+    const k = c - landsAt;
+    return { w: smooth(-2.6, -1.3, k) * (1 - smooth(0.25, 1.9, k)), landsAt, since: k };
+  };
+  const arcAt = new Vector3();
+  const arcLook = new Vector3();
+  const dipLook = new Vector3();
+  const place = (dt: number) => {
+    [follow.x, follow.v] = damp(follow.x, follow.v, lead(), 2.2, dt);
+    const midZ = runners.reduce((s, b) => s + b.pose.at.z, 0) / runners.length;
+    [follow.z, follow.zv] = damp(follow.z, follow.zv, midZ, 1.0, dt);
+    const dip = dipAt(clock);
+    camera.fov = 36 + 12 * dip.w;
+    camera.updateProjectionMatrix();
+    const turn = turnAt(clock);
+    const want = needed(turn);
+    if (follow.d < 0) follow.d = want;
+    [follow.d, follow.dv] = damp(follow.d, follow.dv, want, 0.9, dt);
+    if (controls) return;
+    const reach = follow.d * (1 + 0.04 * Math.sin((clock * T) / LAP + 2.0));
+    const rise =
+      reach * (0.42 - 0.14 * Math.max(turn, 0)) + 0.5 * Math.sin((clock * T * 2) / LAP + 1.0) + 0.08 * Math.sin((clock * T * 4) / LAP + 0.4);
+    const cx = follow.x + (2 * follow.v) / 2.2 + 0.4 * Math.sin((clock * T * 3) / LAP + 0.7);
+    const cz = follow.z;
+    arcAt.set(cx + reach * Math.sin(turn), 0.9 + rise, cz + reach * Math.cos(turn));
+    arcLook.set(cx, 1.15 + 0.15 * Math.sin((clock * T * 5) / LAP), cz);
+    // down by the balls: just past where the leap lands, in its lane, looking back up at it and the pack
+    const hero = runners[HERO];
+    const xLand = pose(hero.r, dip.landsAt).at.x;
+    const dx = xLand + 6.2 + 0.85 * PACE * dip.since;
+    const dz = hero.r.lane + 2.0;
+    const low = new Vector3(dx, height(dx, dz) + 1.7 + Math.max(0, dip.since) * 1.2, dz);
+    dipLook.set(follow.x * 0.5 + hero.pose.at.x * 0.5, Math.max(1.3, 0.4 + hero.pose.at.y * 0.55), midZ * 0.5 + hero.pose.at.z * 0.5);
+    if (!aim.set) {
+      aim.at.copy(dipLook);
+      aim.set = true;
+    }
+    // (panned after it as a hand would, not locked to it)
+    aim.v.addScaledVector(aim.at.clone().sub(dipLook).multiplyScalar(-36).addScaledVector(aim.v, -12), dt);
+    aim.at.addScaledVector(aim.v, dt);
+    camera.position.lerpVectors(arcAt, low, dip.w);
+    camera.lookAt(arcLook.clone().lerp(aim.at, dip.w));
+  };
+
+  // ---- post
+
+  const pipeline = new RenderPipeline(renderer);
+  const scenePass = pass(scene, camera, { samples: +(QUERY.get("samples") ?? 4) });
+  const hdr = scenePass.getTextureNode("output");
+  const focus = uniform(16);
+  const focal = uniform(11);
+  const bokeh = uniform(QUERY.has("sharp") ? 0 : 1.5);
+  const blurred: any = dof(hdr, scenePass.getViewZNode(), focus, focal, bokeh);
+  const glow = bloom(blurred, 0.35, 0.5, 1.4);
+  pipeline.outputNode = vec4(blurred.rgb.add(glow.rgb), 1);
+
+  // ---- panel
+
+  const clockSpeed = { value: 1 };
+  const squash = { value: +(QUERY.get("squash") ?? 0.6) };
+  const springs = { coat: 1, lantern: 1 };
+  const gui = new GUI();
+  if (QUERY.has("clean")) gui.hide();
+  gui.add(clockSpeed, "value", 0, 1.5).name("speed (0.2: slow motion)");
+  gui.add(squash, "value", 0, 1.2).name("squash & stretch");
+  gui.add(springs, "coat", 0, 2).name("fur springiness");
+  gui.add(springs, "lantern", 0, 2).name("stalk springiness");
+  const lf = gui.addFolder("light");
+  lf.add(look, "keyPower", 0, 5).name("sun").onChange(setLight);
+  lf.add(look, "rimPower", 0, 5).name("sky rim").onChange(setLight);
+  lf.add(look, "skyPower", 0, 2).name("sky").onChange(setLight);
+  lf.add(look, "lantern", 0, 8).name("lanterns");
+  lf.add(look, "bounce", 0, 2).name("from the balls");
+  lf.add(look, "neighbours", 0, 2).name("from each other");
+  lf.add(renderer, "toneMappingExposure", 0.3, 3).name("exposure");
+  gui.add(pit.uniforms.throwing, "value", 0, 3).name("balls flung");
+  const df = gui.addFolder("lens");
+  df.add(focal, "value", 0.5, 25).name("sharp depth");
+  df.add(bokeh, "value", 0, 6).name("bokeh");
+  gui.close();
+  const film = { on: QUERY.has("film"), pending: false, done: null as null | (() => void) };
+  const step = () =>
+    new Promise<void>((done) => {
+      film.pending = true;
+      film.done = done;
+    });
+  (window as any).race = { runners, camera, field: pit, coat, look, setLight, renderer, clockSpeed, springs, lap: LAP, film: { step } };
+
+  // ---- each frame
+
+  const m = new Matrix4();
+  const s = new Matrix4();
+  const rot = new Matrix4();
+  const tmp = new Matrix4();
+  const inv = new Matrix4();
+  const m3 = new Matrix3();
+  const v = new Vector3();
+  const acc = new Vector3();
+  const toEye = new Vector3();
+  const size = new Vector2();
+  const still = QUERY.has("still");
+  let clock = +(QUERY.get("t") ?? 0);
+  let last = -1;
+  let frameCount = 0;
+  const parts = { shells: true, coats: true, post: true, sim: true, relight: +(QUERY.get("relight") ?? 3) };
+
+  const stretchAlong = (out: Matrix4, a: Vector3, k: number) => {
+    const c = 1 / Math.sqrt(k);
+    const d = k - c;
+    out.set(
+      c + d * a.x * a.x, d * a.x * a.y, d * a.x * a.z, 0,
+      d * a.y * a.x, c + d * a.y * a.y, d * a.y * a.z, 0,
+      d * a.z * a.x, d * a.z * a.y, c + d * a.z * a.z, 0,
+      0, 0, 0, 1,
+    );
+    return out;
+  };
+
+  // the balls' colour, on average (pit.ts's palette): what they throw back up
+  const BALLS = new Vector3(0.87, 0.81, 0.81);
+  const lanternOn = (at: Vector3, j: number) => {
+    const d2 = runners[j].lantern.distanceToSquared(at);
+    return lanternColour[j].clone().multiplyScalar(look.lantern / (d2 + 0.3));
+  };
+  const lampsFor = (b: (typeof runners)[number]) => {
+    const kc = new Vector3(look.keyColour.r, look.keyColour.g, look.keyColour.b).multiplyScalar(look.keyPower);
+    const rc = new Vector3(look.rimColour.r, look.rimColour.g, look.rimColour.b).multiplyScalar(look.rimPower);
+    const key = look.key.clone().normalize();
+    const at = b.pose.at;
+    // from below: the balls, lit by the sky and the sun, and by the lanterns' pools on them, as much as they fill
+    // of its sky below (all of it, in them; less, high up)
+    const top = height(at.x, at.z);
+    const up = Math.max(0, at.y - top);
+    const fill = 1 / (1 + 0.25 * up * up);
+    const under = new Vector3(at.x, top, at.z);
+    const pools = new Vector3();
+    runners.forEach((_, j) => pools.add(lanternOn(under, j)));
+    const bc = sky
+      .clone()
+      .multiplyScalar(0.8)
+      .add(kc.clone().multiplyScalar(key.y * 0.6))
+      .add(pools.multiplyScalar(0.5))
+      .multiply(BALLS)
+      .multiplyScalar(look.bounce * fill);
+    const lamps = [
+      { dir: key, colour: kc },
+      { dir: look.rim.clone().normalize(), colour: rc },
+      { dir: new Vector3(0, -1, 0), colour: bc },
+    ];
+    // the lanterns: its own just over it, the others where they are
+    for (const [j, o] of runners.entries()) lamps.push({ dir: o.lantern.clone().sub(at).normalize(), colour: lanternOn(at, j) });
+    // its neighbours: their colour, lit, off the sides they turn to it
+    for (const o of runners) {
+      if (o === b) continue;
+      const d = o.pose.at.clone().sub(at);
+      const dist = d.length();
+      d.divideScalar(dist);
+      const theirs = Math.max(0, -d.dot(key));
+      const light = sky.clone().add(kc.clone().multiplyScalar(theirs * 0.6));
+      const share = (o.r.size / Math.max(dist, o.r.size + 0.2)) ** 2;
+      lamps.push({ dir: d, colour: o.colour.clone().multiply(light).multiplyScalar(share * look.neighbours) });
+    }
+    return lamps;
+  };
+
+  /** its lantern's stalk: a damped spring from where the body would hold it */
+  const ROOT = new Vector3(0, 0.95, -0.12);
+  const REST = new Vector3(0, 2.0, 0.5);
+  const stalkStep = (b: (typeof runners)[number], dt: number) => {
+    const sz = b.r.size;
+    const root = ROOT.clone().applyMatrix4(b.group.matrix);
+    const rest = REST.clone().applyMatrix4(b.group.matrix);
+    const up = new Vector3(0, 1, 0).transformDirection(b.group.matrix).multiplyScalar(sz);
+    if (Number.isNaN(b.tip.x)) b.tip.copy(rest);
+    const w = 11 / Math.max(springs.lantern, 0.05);
+    const z = 0.22;
+    const n = 4;
+    const h = dt / n;
+    for (let k = 0; k < n; k++) {
+      const a = rest.clone().sub(b.tip).multiplyScalar(w * w).addScaledVector(b.tipV, -2 * z * w).add(new Vector3(0, -3, 0));
+      b.tipV.addScaledVector(a, h);
+      b.tip.addScaledVector(b.tipV, h);
+    }
+    // as long as the stalk, give or take
+    const len = REST.clone().sub(ROOT).length() * sz;
+    const d = b.tip.clone().sub(root);
+    const dl = d.length();
+    const kept = Math.min(Math.max(dl, len * 0.6), len * 1.05);
+    if (dl > 1e-6 && kept !== dl) {
+      b.tip.copy(root).addScaledVector(d, kept / dl);
+      b.tipV.multiplyScalar(0.9);
+    }
+    const p1 = root.clone().addScaledVector(up, 0.38);
+    const p2 = p1.clone().lerp(b.tip, 0.55).addScaledVector(up, 0.12);
+    b.stalk.p[0].value.copy(root);
+    b.stalk.p[1].value.copy(p1);
+    b.stalk.p[2].value.copy(p2);
+    b.stalk.p[3].value.copy(b.tip);
+    const r = 0.15 * sz;
+    b.stalk.bob.matrix.makeScale(r, r, r).setPosition(b.tip);
+    b.stalk.bob.matrixWorldNeedsUpdate = true;
+    b.stalk.halo.position.copy(b.tip);
+    b.stalk.halo.scale.setScalar(1.8 * sz);
+    b.lantern.copy(b.tip);
+  };
+
+  wrap.render = ({ time }) => {
+    const now = time / 1000;
+    if (profiling) return;
+    if (film.on && !film.pending) return;
+    const dt = film.on ? 1 / 60 : last < 0 ? 1 / 60 : Math.min(now - last, 1 / 20);
+    last = now;
+    frameOnce(dt);
+    if (film.on) {
+      film.pending = false;
+      const done = film.done;
+      requestAnimationFrame(() => requestAnimationFrame(() => done?.()));
+    }
+  };
+  const frameOnce = (dt: number) => {
+    if (!still) clock += dt * clockSpeed.value;
+    const t = clock;
+    const sdt = dt * clockSpeed.value;
+    env.time.value = t;
+
+    for (const [i, b] of runners.entries()) {
+      const p = pose(b.r, t);
+      b.pose = p;
+      const sz = b.r.size;
+      toEye.set(camera.position.x - p.at.x, 0, camera.position.z - p.at.z).normalize();
+      const yaw = Math.atan2(toEye.x, toEye.z) + 0.3 + p.look;
+      rot.makeRotationY(yaw).premultiply(tmp.makeRotationZ(p.tip));
+      const stretch = 1 + (p.stretch - 1) * squash.value;
+      stretchAlong(s, p.axis, stretch);
+      m.makeScale(sz, sz, sz).premultiply(rot).premultiply(s).setPosition(p.at);
+      b.group.matrix.copy(m);
+      b.group.matrixWorldNeedsUpdate = true;
+      b.proxy.matrix.makeScale(sz * 1.12, sz * 1.12, sz * 1.12).premultiply(s).setPosition(p.at);
+      b.proxy.matrixWorldNeedsUpdate = true;
+      b.face.set(p.face);
+
+      // the coat's springs: its lag (behind as it moves, the other way to how it is pushed) overshoots and settles;
+      // and a hard push (a launch, a landing) puffs it out
+      velocity(b.r, t, v);
+      velocity(b.r, t + 1 / 60, acc).sub(v).multiplyScalar(60);
+      const hard = acc.length();
+      acc.y += 9;
+      const want = v.clone().multiplyScalar(-0.018).add(acc.clone().multiplyScalar(-0.0025));
+      if (want.length() > 0.22) want.setLength(0.22);
+      if (sdt > 0) {
+        const w = 15 / Math.max(springs.coat, 0.05);
+        const z = 0.3;
+        b.swayV.addScaledVector(want.clone().sub(b.sway).multiplyScalar(w * w).addScaledVector(b.swayV, -2 * z * w), sdt);
+        b.sway.addScaledVector(b.swayV, sdt);
+        if (b.sway.length() > 0.3) b.sway.setLength(0.3);
+        const puffWant = Math.min(Math.max((hard - 14) * 0.004, 0), 0.12) * springs.coat;
+        const pw = 12;
+        b.puffV += (pw * pw * (puffWant - b.puff) - 2 * 0.28 * pw * b.puffV) * sdt;
+        b.puff = Math.min(Math.max(b.puff + b.puffV * sdt, -0.05), 0.16);
+      }
+      inv.copy(m).invert();
+      m3.setFromMatrix4(inv);
+      b.creature.state.sway.copy(b.sway).multiplyScalar(springs.coat > 0 ? 1 : 0).applyMatrix3(m3);
+      b.creature.state.puff = b.puff / sz;
+      b.creature.state.down.set(0, -1, 0).transformDirection(inv);
+      b.creature.state.floor = (p.at.y - height(p.at.x, b.r.lane)) / sz;
+
+      pit.uniforms.at[i].value.set(p.at.x, p.at.y, p.at.z, sz * 1.15 * Math.max(1, stretch * 0.9));
+      pit.uniforms.moving[i].value.set(v.x, v.y, v.z, p.kick);
+    }
+    for (const b of runners) {
+      if (sdt > 0) stalkStep(b, sdt);
+      else stalkStep(b, 0);
+    }
+    runners.forEach((b, j) => lanterns.at[j].value.set(b.lantern.x, b.lantern.y, b.lantern.z, look.lantern));
+    for (const b of runners) {
+      inv.copy(b.group.matrix).invert();
+      let k = 0;
+      for (const o of runners) {
+        if (o === b || k >= NEAR) continue;
+        const at = o.pose.at.clone().applyMatrix4(inv);
+        b.creature.state.near[k].set(at.x, at.y, at.z, (o.r.size * 1.02) / b.r.size);
+        b.creature.state.shade[k].set(at.x, at.y, at.z, (o.r.size * 1.15) / b.r.size);
+        k++;
+      }
+      // its face, by the lanterns (its own over it the most)
+      const faceAt = new Vector3(0, 0.1, 1.1).applyMatrix4(b.group.matrix);
+      const e = new Vector3();
+      runners.forEach((_, j) => e.add(lanternOn(faceAt, j)));
+      b.face.extra.value.copy(e.multiplyScalar(0.45));
+    }
+
+    place(dt);
+    controls?.update();
+    scene.updateMatrixWorld();
+    if (parts.sim) pit.update(renderer, sdt, t, follow.x, camera);
+
+    // the sun on the screen, for its glow in the sky
+    const sun = camera.position.clone().addScaledVector(look.key.clone().normalize(), 100).project(camera);
+    const ahead = look.key.clone().normalize().dot(camera.getWorldDirection(toEye)) > 0;
+    sunAt.value.set(sun.x * 0.5 + 0.5, ahead ? 0.5 - sun.y * 0.5 : 3);
+
+    // focus on the pack; down by the balls, on the show-off
+    camera.getWorldDirection(toEye);
+    const mid = new Vector3();
+    for (const b of runners) mid.add(b.pose.at);
+    mid.divideScalar(runners.length);
+    const onPack = mid.sub(camera.position).dot(toEye);
+    const onHero = runners[HERO].pose.at.clone().sub(camera.position).dot(toEye);
+    focus.value = onPack + (Math.max(onHero, 1.5) - onPack) * 0.85 * dipAt(clock).w;
+
+    renderer.getDrawingBufferSize(size);
+    for (const b of runners) b.group.visible = b.proxy.visible = parts.coats;
+    if (parts.coats) for (const b of runners) coat.frame(b.creature, camera, size);
+    const each = !parts.coats ? 0 : frameCount < 2 ? runners.length : parts.relight;
+    for (let k = 0; k < each; k++) {
+      const b = runners[(frameCount * parts.relight + k) % runners.length];
+      coat.light(renderer, b.creature, lampsFor(b), sky);
+    }
+    frameCount++;
+    for (const mesh of pit.meshes) mesh.visible = parts.shells;
+    if (parts.post) pipeline.render();
+    else renderer.render(scene, camera);
+  };
+
+  let profiling = false;
+  const profile = async (off: Partial<typeof parts> = {}, n = 20) => {
+    const keep = { ...parts };
+    Object.assign(parts, off);
+    profiling = true;
+    const device = (renderer.backend as any).device;
+    for (let w = 0; w < 4; w++) {
+      for (let i = 0; i < 4; i++) frameOnce(1 / 60);
+      await device.queue.onSubmittedWorkDone();
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    let best = 1e9;
+    for (let r = 0; r < 3; r++) {
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) frameOnce(1 / 60);
+      await device.queue.onSubmittedWorkDone();
+      best = Math.min(best, (performance.now() - t0) / n);
+    }
+    Object.assign(parts, keep);
+    profiling = false;
+    return best;
+  };
+  (window as any).race.profile = profile;
+  wrap.resize = ({ width, height }) => {
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    aspect.value = width / height;
+    renderer.setSize(width, height);
+  };
+  wrap.unload = () => {
+    gui.destroy();
+    renderer.dispose();
+  };
+};
+
+const settings: SketchSettings = {
+  mode: "webgpu",
+  pixelRatio: Math.min(window.devicePixelRatio, 2),
+  animate: true,
+  duration: 60_000,
+};
+ssam(sketch, settings);

@@ -1,0 +1,44 @@
+{
+ "encoding": "delta-gzip-v2",
+ "nVerts": 3516,
+ "nFrames": 150,
+ "nNormalFrames": 150,
+ "fps": 15.0,
+ "period": 10.0,
+ "nIndices": 19230,
+ "rawBytes": 5340588,
+ "offsets": {
+  "index": 0,
+  "uv": 38460,
+  "pos": 66588,
+  "nrm": 3230988
+ },
+ "posMin": [
+  -0.4288140833377838,
+  0.6581589579582214,
+  0.08844918012619019
+ ],
+ "posMax": [
+  0.6592321395874023,
+  1.5661202669143677,
+  2.489492177963257
+ ],
+ "objects": [
+  {
+   "name": "cloak",
+   "iStart": 0,
+   "iCount": 13818,
+   "vStart": 0,
+   "vCount": 2408
+  },
+  {
+   "name": "scarf",
+   "iStart": 13818,
+   "iCount": 5412,
+   "vStart": 2408,
+   "vCount": 1108
+  }
+ ],
+ "simStart": 140,
+ "crankFrames": 20
+}

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ride Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: as the other days' notes. Contents stay at the left, one reading column, figures run wider than the text. Sky cobalt, sunflower ochre and the cloak's indigo, from the scene's own palette. */
+:root {
+  --bg: #f1f3ee; --surface: #f9faf6; --ink: #141c2b; --soft: #55606f; --line: #d4dad6; --sea: #2f53a8; --sand: #b07a12;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1320; --surface: #131a2a; --ink: #e8ecf3; --soft: #97a2b4; --line: #232d42; --sea: #f2c14e; --sand: #8fb4ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1320; --surface: #131a2a; --ink: #e8ecf3; --soft: #97a2b4; --line: #232d42; --sea: #f2c14e; --sand: #8fb4ff; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--text); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 5rem }
+img, video { max-width: 100% }
+.sheet { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 3.5rem }
+header.top { padding-block: 2.5rem 0; grid-column: 1 / -1; display: grid; gap: 1.4rem }
+h1 { font: 700 clamp(2.3rem, 6vw, 4.1rem)/1 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance }
+.lead { font-size: 1.16rem; line-height: 1.55; max-width: 60ch; margin: 0; color: var(--ink) }
+.heroimg { width: 100%; height: auto; display: block }
+h2 { font: 700 clamp(1.55rem, 3vw, 2.05rem)/1.12 var(--display); letter-spacing: -.012em; margin: 0; text-wrap: balance }
+p, ul, ol { margin: 0; max-width: 66ch }
+ul, ol { padding-left: 1.2em; display: grid; gap: .4rem }
+a { color: var(--sea) }
+code, .num { font-family: var(--mono); font-size: .88em }
+code { overflow-wrap: anywhere }
+kbd { font: 500 .82em var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 .3em; background: var(--surface) }
+main { display: grid; gap: 4.5rem; min-width: 0 }
+section { display: grid; gap: 1.1rem; min-width: 0; scroll-margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr) }
+nav { font-size: .93rem }
+nav b { display: block; font: 500 .74rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin-bottom: .6rem }
+nav ol { list-style: none; padding: 0; gap: 0; border-left: 1px solid var(--line) }
+nav a { display: block; padding: .28rem 0 .28rem .9rem; color: var(--soft); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px }
+nav a:hover, nav a:focus-visible { color: var(--ink); border-left-color: var(--sea) }
+@media (min-width: 980px) { .sheet { grid-template-columns: 190px minmax(0, 1fr) } nav { position: sticky; top: calc(1.5rem + env(safe-area-inset-top, 0px)); align-self: start } }
+@media (max-width: 979px) { nav ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border-left: 0 } nav a { padding-left: 0 } }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line); margin: 0 }
+.facts div { padding: .75rem .9rem .75rem 0; border-bottom: 1px solid var(--line) }
+.facts dt { font-size: .84rem; color: var(--soft) } .facts dd { margin: 0; font-weight: 600 }
+figure { margin: .4rem 0; display: grid; gap: .6rem; min-width: 0 }
+figcaption, .cap { font-size: .9rem; line-height: 1.5; color: var(--soft); max-width: 72ch; margin: 0 }
+figure img, figure video { display: block; max-width: 100%; height: auto }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .6rem }
+.eq { font: 400 .9rem/1.7 var(--mono); background: var(--surface); border: 1px solid var(--line); padding: .85rem 1rem; margin: 0; overflow-x: auto; white-space: pre; color: var(--ink) }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px }
+.wide { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; min-width: 520px }
+th { text-align: left; font-weight: 600; font-size: .84rem; color: var(--soft); padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { padding: .42rem .8rem .42rem 0; border-bottom: 1px solid var(--line); vertical-align: top }
+td.n { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right }
+.note { border-top: 1px solid var(--line); padding-top: .9rem; color: var(--soft); font-size: .95rem }
+.note p { max-width: 80ch }
+.swatches { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: .88rem; color: var(--soft) }
+.swatches span { display: inline-flex; align-items: center; gap: .4rem }
+.swatches i { display: inline-block; width: 28px; height: 18px; border-radius: 2px }
+</style>
+</head>
+<body>
+<div class="sheet">
+<header class="top">
+  <p class="cap"><a href="./">Back to the ride</a></p><h1>Ride Explained</h1>
+  <p class="lead">A summer road through sunflower fields. Pylons stride along beside it, white cottages and cypresses go by, and ahead, over the hills, a castle floats on its island in the clouds. A cyclist in a long indigo cloak and a red scarf pedals towards it and never arrives. It loops every 20 seconds, the last frame leading straight back into the first.</p>
+  <img class="heroimg" src="./notes/hero.jpg" width="1600" height="800" alt="A cyclist in an indigo cloak and red scarf rides a dirt road between sunflower fields under tall pylons, towards a white castle on a floating island among cumulus clouds">
+  <dl class="facts">
+    <div><dt>Loop</dt><dd>20 s, 160 m of road</dd></div>
+    <div><dt>Download</dt><dd>about 9.6 MB</dd></div>
+    <div><dt>Grass blades</dt><dd>about 930,000</dd></div>
+    <div><dt>Sunflowers</dt><dd>about 153,000</dd></div>
+    <div><dt>Cloak</dt><dd>3,516 baked vertices</dd></div>
+    <div><dt>Frame</dt><dd>about 7 ms on an M1 Max</dd></div>
+  </dl>
+</header>
+
+<nav aria-label="Contents"><b>Contents</b><ol>
+  <li><a href="#road">A road without an end</a></li><li><a href="#painting">After a painting</a></li><li><a href="#fields">Fields</a></li><li><a href="#rider">The rider</a></li><li><a href="#cloak">A cloak baked in Blender</a></li><li><a href="#waves">Waves on top</a></li><li><a href="#colour">Colour and folds</a></li><li><a href="#air">Haze and light</a></li><li><a href="#weight">Under ten megabytes</a></li><li><a href="#checks">How it is checked</a></li><li><a href="#credits">Made with</a></li>
+</ol></nav>
+
+<main>
+<section id="road">
+  <h2>A road without an end</h2>
+  <p>The rider covers 160 metres every 20 seconds, and 160 metres is exactly one period of the hills: the land is a sum of waves along the road, each fitting a whole number of times into that length. After one loop the rider is back where the hills say they started, one period on, and the picture repeats.</p>
+  <p>Everything else is made to agree with that. Pylons, cottages and cypresses are placed in one 160-metre tile, and the tile repeats. The wind in the grass moves through its noise a whole number of tiles each loop. The cranks turn 30 times. The camera's eight shots sit at even steps along the loop, and the drift on top of them uses only whole-number frequencies. Things that are too far away to pass by, such as the ridges on the horizon, the floating island and the clouds, simply travel with the rider.</p>
+  <figure>
+    <video src="./notes/clip.mp4" width="512" height="512" autoplay muted loop playsinline style="max-width:512px;width:100%"></video>
+    <figcaption>One loop, as it plays (square cut, rendered frame by frame).</figcaption>
+  </figure>
+</section>
+
+<section id="painting">
+  <h2>After a painting</h2>
+  <p>It started from a concept painting: cobalt sky, towering cumulus, sunflowers to the horizon, the pylons, and the castle hanging over it all. The scene keeps that painting's palette and its habits. Shadows are lilac, not grey. Sunlit faces turn warm, and the distance turns blue in layers.</p>
+  <figure>
+    <img src="./notes/concept.jpg" width="1600" height="904" alt="The concept painting: a road through sunflower fields under pylons, toward a castle on a floating island in a bright summer sky" loading="lazy">
+    <figcaption>The concept the scene was built to match.</figcaption>
+  </figure>
+  <p>The island and castle hang about two kilometres ahead. Over the whole loop the camera moves a few metres sideways at most, so the view of them changes by less than half a degree. At that distance a painted card can't be told apart from geometry, and it keeps every brush stroke. The island is therefore a matte painting: the concept was repainted at high resolution with an image-to-image model, then cut out and despilled. The clouds are cut-out paintings too, two shapes that are mirrored and stretched into eight.</p>
+</section>
+
+<section id="fields">
+  <h2>Fields</h2>
+  <p>The land is divided into a patchwork of strips beside the road: sunflowers, wheat, meadow, with grassy margins between them. Each field is half a loop long, so the patchwork loops with the hills. The vegetation is laid out on lattices that wrap around the camera, and a compute pass decides each instance every frame: where it stands, whether it is in view, how faded it is and how the wind bends it.</p>
+  <ul>
+    <li><b>Grass.</b> Two lattices, about 930,000 blades together: a fine one near the camera and a coarser one out to the hills. Each blade is lit with wrapped diffuse light and a little translucency against the sun.</li>
+    <li><b>Sunflowers.</b> About 153,000 plants in rows parallel to the road, in five rings. Up close they are a photo-textured model, with each leaf twisted and drooped and each head nodding by its own seed. Farther out they become cheaper cuts of the same model, then cards with a stem, two leaves and a head. Each plant's seed comes from its world cell, so a plant looks the same in every ring and nothing pops at the hand-over. The heads face the sun, which is behind the camera.</li>
+    <li><b>Room for the camera.</b> Where the camera flies low through a field, the sunflowers leave a corridor along its flight path. The path is baked into a small texture each loop.</li>
+    <li><b>Flowers, pollen.</b> Daisies and buttercups in the meadow, and seed fluff in a box of air that wraps around the camera. The wind carries the fluff a whole number of boxes per loop.</li>
+  </ul>
+  <p>The road is two layered photo scans of dry ground, hex-tiled so that no repeat shows. Each hexagon samples the texture with its own random offset, and the stones' height decides who wins at the seams, so the edges don't smear into mud. The hex grid also repeats exactly once per loop.</p>
+</section>
+
+<section id="rider">
+  <h2>The rider</h2>
+  <p>The body is a rigged character generated with Meshy. Nothing plays a recorded animation: the pose is solved every frame. Each bone is turned the smallest amount that points it at where its child should be, from the hips outward. Knees and elbows are solved with two-bone IK, using the rig's own limb lengths, so the feet stay on the pedals and the hands on the grips. The bicycle is a vintage roadster built in code. Its wheels, cranks and pedals are driven by the distance travelled.</p>
+</section>
+
+<section id="cloak">
+  <h2>A cloak baked in Blender</h2>
+  <p>The first cloak was procedural, waves along a sheet. It was light but it was never cloth. This one is simulated. The rider's posed body is exported to Blender every frame of a few crank turns. There a cloak with a hood, and a striped scarf, are simulated over it with the cloth solver, at 30 frames a second. The result is played back in the browser as a <i>vertex animation texture</i>: a texture whose x axis is the vertex and whose y axis is the frame. The vertex shader reads the two frames on either side of the playhead and blends them.</p>
+  <figure>
+    <img src="./notes/cloak.jpg" width="900" height="900" alt="Close-up of the rider from behind and to the side: the indigo cloak with its ochre lining billowing back, the hood down, the red scarf streaming over it" loading="lazy" style="max-width:640px">
+    <figcaption>The baked cloak, with the travelling waves and the fold shading on top.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Wind is a push, not a flow.</b> Blender's wind presses along each face's normal, so a cupped cloak simply inflates like a sail. The cloak takes little wind. Most of its streaming comes from gravity tilted backward, which works like drag.</li>
+    <li><b>Two passes.</b> The cloak is simulated first and then frozen. The scarf is simulated next, against the frozen cloak, with 3 cm of collision margin, so it lies over the cloak and not through it.</li>
+    <li><b>Closing the loop.</b> The bake runs longer than needed. A packing script searches for a 10-second window, which is 15 crank turns, so the legs and the cloth agree. Over the window's last 1.5 seconds the end is cross-faded into the frames before its start, so the cloth comes back to its first frame without a jump. Two windows fill the 20-second loop.</li>
+    <li><b>A fold term.</b> The script also stores, for every vertex, how far it sits in a valley or on a crest of the cloth. It works this out by smoothing the surface and measuring what the smoothing removed. The shading uses this term later.</li>
+  </ul>
+</section>
+
+<section id="waves">
+  <h2>Waves on top</h2>
+  <p>On its own the bake looked heavy, almost straight out in the wind. What makes cloth read as light is waves running back from the shoulders, so the vertex shader adds them over the bake. There are two families of waves, and both fit a whole number of cycles into the loop.</p>
+  <ul>
+    <li><b>Ripple.</b> Short waves along the cloth's own normal. They grow from nothing at the shoulders to their full size at the hem. The hood is left still.</li>
+    <li><b>Lift.</b> Long, slow waves that lift the fabric up and back along one fixed direction. Their phase is a field in space: distance behind the neck, along the flow. Cloak, hood and scarf share it, so where the scarf lies on the cloak they rise together and never cut through each other.</li>
+  </ul>
+  <figure>
+    <img src="./notes/waves.jpg" width="1200" height="600" alt="The same moment twice: on the left the baked cloak alone, smooth and slack; on the right with the travelling waves, the hem lifted into rolls and the scarf rippling" loading="lazy">
+    <figcaption>The same frame, the bake alone (left) and with the waves (right).</figcaption>
+  </figure>
+  <p>Each wave's slope also tilts the normal, so the waves catch the light. The same displacement is evaluated a sixtieth of a second earlier and written as the previous position. Motion blur then sees the ripples move and blurs them along their travel.</p>
+</section>
+
+<section id="colour">
+  <h2>Colour and folds</h2>
+  <p>The fold term from the bake does the painterly shading: valleys darker and cooler, crests a little lighter. On dark indigo the fold shading barely showed, so its strength is a control. The outer cloth, the lining, the scarf and its stripes are four colours. Press <kbd>C</kbd> in the ride, or add <code>?colors</code> to the address, to open a panel with six presets, colour pickers, sliders for the waves and the folds, and a close-up on the rider. Choices are remembered.</p>
+  <div class="swatches" aria-label="Presets">
+    <span><i style="background:#34476b"></i><i style="background:#c8902f"></i>Indigo · ochre</span>
+    <span><i style="background:#2f3136"></i><i style="background:#d4a23a"></i>Charcoal · mustard</span>
+    <span><i style="background:#1f4f5a"></i><i style="background:#b5552e"></i>Petrol · rust</span>
+    <span><i style="background:#4a2c4e"></i><i style="background:#d8a648"></i>Plum · gold</span>
+    <span><i style="background:#cdbb98"></i><i style="background:#34476b"></i>Oatmeal · indigo</span>
+    <span><i style="background:#a8382c"></i><i style="background:#ece3cf"></i>Red cloak · cream scarf</span>
+  </div>
+</section>
+
+<section id="air">
+  <h2>Haze and light</h2>
+  <p>Light is painted, not physical. Diffuse light wraps around the forms, and leaves and petals glow when the sun is behind them. Shadows come from one sun shadow map that follows the rider, filled with lilac sky light. The ridges on the horizon are layered cards: each sits a little higher than the one in front, has a sunlit crest, and fills with haze toward its foot.</p>
+  <p>The haze needed one correction. Blending from a warm near haze to a blue far one passes through grey in between, and on an HDR screen that grey band showed as a gradient across the hills. Each haze gradient now stays within one family of hue, green-blue to sky-blue, so the blend never crosses grey. The cottages have the opposite problem. Under a sun from behind, their thatch and walls came out the same colour. So their key light is skewed away from the true sun, which makes the walls and the roof face it differently and lets the roof read.</p>
+  <p>The image is graded in display space, with bloom, a cool vignette, film grain and motion blur. On an HDR display (<code>?hdr</code>) the graded picture is stretched the way a gain map does it: everything up to paper white stays exactly as in SDR, and only the bright end, which is the clouds, the whitewash, the castle and the sky near the sun, rises above it.</p>
+</section>
+
+<section id="weight">
+  <h2>Under ten megabytes</h2>
+  <p>As first built, the assets came to about 48 MB. Each one was then cut down until a further cut started to show.</p>
+  <div class="wide"><table>
+    <thead><tr><th>Asset</th><th>How</th><th>Before</th><th>After</th></tr></thead>
+    <tbody>
+      <tr><td>Cloth bake</td><td>positions as 16-bit, per-frame deltas split into byte planes, gzip; positions at 15 fps</td><td class="n">12.7 MB</td><td class="n">2.9 MB</td></tr>
+      <tr><td>Road scans</td><td>2K → 1K WebP: a road pixel is 1–2 mm on screen at worst; side by side, no difference</td><td class="n">19.5 MB</td><td class="n">2.2 MB</td></tr>
+      <tr><td>Rider</td><td>meshopt-compressed mesh, 1K JPEG skin, tangents dropped</td><td class="n">6.1 MB</td><td class="n">1.1 MB</td></tr>
+      <tr><td>Sunflower</td><td>WebP atlas</td><td class="n">5.2 MB</td><td class="n">0.7 MB</td></tr>
+      <tr><td>Paintings, atlases</td><td>WebP</td><td class="n">4.9 MB</td><td class="n">1.3 MB</td></tr>
+    </tbody>
+  </table></div>
+  <p>The cloth is decoded in the page with the browser's own gzip stream, in about 76 ms. The rider's mesh is meshopt-compressed but not quantized, because WebGPU has no three-component 8-bit vertex format. KTX2 textures were measured for the road and left out. At 1K, ETC1S came out about the same size as WebP once its transcoder is counted, and UASTC was three times larger.</p>
+</section>
+
+<section id="checks">
+  <h2>How it is checked</h2>
+  <ul>
+    <li><b>The frame.</b> The page fills the window at about as many pixels as 1080p. At 1920 × 1080 on an M1 Max, measured between submissions to the graphics queue: 7.1 ms typical, 9.6 ms at the 95th percentile, and no frame over 17 ms. That is twice the headroom 60 fps needs.</li>
+    <li><b>The loop.</b> The film is rendered frame by frame. The jump from its last frame back to its first is compared with the ordinary step between two frames.</li>
+    <li><b>The cloth at 15 fps.</b> Halving the position frame rate moves the cloak by under a centimetre at worst, and the scarf's free end by about 5 cm at its fastest. Rendered side by side, the two can't be told apart.</li>
+    <li><b>The rider is sharp.</b> The camera rides along, so the rider should hardly blur while the ground streaks. At first the rider smeared. For a skinned mesh that moves, three.js measures the motion of its bones through the mesh's own matrix one time too many, which counts the frame's travel twice. The rider's meshes are now pinned to the world origin. Their bones still carry them, so the picture is identical, and the motion vectors are now exact.</li>
+    <li><b>The scarf.</b> Checked over the cloak through the loop, with the waves on, from close up.</li>
+  </ul>
+  <p>Add <code>?colors</code> to the address for the colour panel, <code>?q=mid</code> or <code>?q=low</code> for a lighter scene, <code>?hdr</code> for HDR on an HDR screen, and <code>?size=1024</code> for the square frame the film was made in. Press <kbd>p</kbd> to pause and <kbd>h</kbd> to hide the links.</p>
+</section>
+
+<section id="credits">
+  <h2>Made with</h2>
+  <ul>
+    <li>three.js, WebGPU and its shading language TSL, through ssam. The land, the grass, the pylons, the cottages, the bicycle and the light are code.</li>
+    <li>Cloth simulated in Blender and packed by a small Python script.</li>
+    <li>Rider, island painting and clouds generated with Meshy, starting from the concept painting.</li>
+    <li>Cypress impostors baked from “Italian Cipres” by ReyGuitta (Sketchfab, CC BY 4.0).</li>
+    <li>Road from Poly Haven scans (CC0). Meadow flowers from Botaniq.</li>
+  </ul>
+  <p>The day’s earlier experiments, the plush creature and its burrows, start from <a href="./studio.html">the studio</a>.</p>
+</section>
+</main>
+</div>
+</body>
+</html>
