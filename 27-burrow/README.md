@@ -15,6 +15,6 @@ at the bottom left of every page; the creature alone is `studio.html`.
   `renders/`.
 - The page fills the window (about 1080p worth of pixels) behind a CSS loader; only "how it works" is
   linked, the other pages list each other and the notes link the studio.
-- On an HDR screen (`(dynamic-range: high)`) the canvas is half float in extended range and an SDR | HDR switch sits at
-  the top (`src/castle/rangeSwitch.ts`).
+- The canvas is half float in extended range and an SDR | HDR switch sits at the top (`src/castle/rangeSwitch.ts`);
+  always, since browsers don't reliably report HDR screens (Safari on XDR says no). `?hdr=0`: plain canvas, no switch.
 - URL options: `?colors` (cloak colour panel, also `C`), `?q=mid|low`, `?hdr` / `?hdr=0`, `?size=WxH` (fixed canvas).

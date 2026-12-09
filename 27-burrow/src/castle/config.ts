@@ -30,14 +30,14 @@ export const SUN_DIR: [number, number, number] = [-0.5, 0.72, 0.48];
 const params = new URLSearchParams(location.search);
 export const QUALITY = params.get("q") ?? "high"; // high | mid | low
 export const DEBUG = params.has("debug");
-/** the screen can show more than SDR white (an XDR / EDR display, an HDR monitor with HDR on) */
-export const HDR_SCREEN = typeof matchMedia === "function" && matchMedia("(dynamic-range: high)").matches;
 /**
- * Live HDR on such a screen: a half-float canvas in extended range (1 = SDR white, highlights above),
- * switched between SDR and HDR at the top of the page. ?hdr forces it, ?hdr=0 turns it off; films
- * (?size) are drawn into their own targets and keep the plain canvas.
+ * Live HDR: a half-float canvas in extended range (1 = SDR white, highlights above), switched between
+ * SDR and HDR at the top of the page. Always on, because browsers don't reliably say whether the screen
+ * can show HDR (Safari on an XDR display answers "no" to (dynamic-range: high)); on an SDR screen the
+ * two look the same, everything up to white being identical. ?hdr=0 turns it off; films (?size) are
+ * drawn into their own targets and keep the plain canvas.
  */
-export const HDR_PREVIEW = params.get("hdr") === "0" ? false : params.has("hdr") || (HDR_SCREEN && !params.has("size"));
+export const HDR_PREVIEW = params.get("hdr") !== "0" && (params.has("hdr") || !params.has("size"));
 /** ?size=1024 (square) or ?size=1080x1920: a fixed canvas size in pixels (films); default fills the window */
 const sz = (params.get("size") ?? "").split("x").map(Number);
 export const SIZE: [number, number] | null = sz[0] ? [sz[0], sz[1] || sz[0]] : null;
