@@ -38,7 +38,7 @@ import { StylizedMaterial } from "./lighting";
  *                (format: tools/pack_cloth.py)
  */
 export type ClothColors = { outer: string; inner: string; scarf: string; stripe: string };
-export const DEFAULT_COLORS: ClothColors = { outer: "#34476b", inner: "#c8902f", scarf: "#b3352a", stripe: "#e9dcc0" };
+export const DEFAULT_COLORS: ClothColors = { outer: "#a8382c", inner: "#d9a441", scarf: "#1c1b1e", stripe: "#a8382c" }; // red cloak, black scarf
 
 export async function loadClothVat(base: string) {
   const meta = await (await fetch(`${base}.json`)).json();

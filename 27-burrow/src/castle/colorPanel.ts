@@ -5,7 +5,8 @@ import { DEFAULT_COLORS, type ClothColors } from "./clothVat";
  * Toggle with "C" (or open on load with ?colors). Choices persist in localStorage.
  */
 const PRESETS: [string, ClothColors][] = [
-  ["Indigo · ochre", DEFAULT_COLORS],
+  ["Red cloak · black scarf", DEFAULT_COLORS],
+  ["Indigo · ochre", { outer: "#34476b", inner: "#c8902f", scarf: "#b3352a", stripe: "#e9dcc0" }],
   ["Charcoal · mustard", { outer: "#2f3136", inner: "#d4a23a", scarf: "#b3352a", stripe: "#efe4cc" }],
   ["Petrol · rust", { outer: "#1f4f5a", inner: "#b5552e", scarf: "#b3352a", stripe: "#ece0c6" }],
   ["Plum · gold", { outer: "#4a2c4e", inner: "#d8a648", scarf: "#c23b2e", stripe: "#f0e2c4" }],
