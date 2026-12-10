@@ -23,3 +23,23 @@ The build adds a footer to every page, linking back to the gallery, so a day nee
 npm run build
 npm run preview
 ```
+
+## Licence
+
+The code and pictures here are mine, © 2026 Yuri Artiukh, under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). In short:
+
+- Read it, run it, change it, learn from it, show it, use it in your own noncommercial work: yes, freely. Keep the
+  notice below with what you share.
+- Anything commercial (a client's site, a product, an ad, a paid course, selling prints or NFTs of it): ask me first.
+  Open an issue in this repository or find me through https://github.com/akella. I want to know who wants to use
+  what.
+- And if you make something with it that is not commercial, I would still love to see it.
+
+Required Notice: Copyright 2026 Yuri Artiukh (https://github.com/akella/codevember-2026)
+
+What is not mine keeps its own licence and is not covered by the above: models, clouds, motion clips, fonts and
+textures by other people, each credited in its day's README.
+
+The 3D scans of me (the `akella*.glb` models, in `22-echo` and `26-anamorph/public/models`) are not covered either.
+They are here only so that the pages run: please do not reuse them, for anything, commercial or not.
