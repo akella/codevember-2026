@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hive Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: as the other days' notes. Contents stay at the left, one reading column, figures run wider than the text. Flesh crimson, sac amber and the dark of the tunnel, from the scene's own palette. */
+:root {
+  --bg: #f6f0ea; --surface: #fbf7f2; --ink: #1f0d0f; --soft: #6b5552; --line: #e0d3ca; --sea: #b0122f; --sand: #b6620a;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #120708; --surface: #1a0b0d; --ink: #f3e6dc; --soft: #b39a92; --line: #33181a; --sea: #ff8a3c; --sand: #ffc23d; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #120708; --surface: #1a0b0d; --ink: #f3e6dc; --soft: #b39a92; --line: #33181a; --sea: #ff8a3c; --sand: #ffc23d; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--text); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 5rem }
+img, video { max-width: 100% }
+.sheet { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 3.5rem }
+header.top { padding-block: 2.5rem 0; grid-column: 1 / -1; display: grid; gap: 1.4rem }
+h1 { font: 700 clamp(2.3rem, 6vw, 4.1rem)/1 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance }
+.lead { font-size: 1.16rem; line-height: 1.55; max-width: 60ch; margin: 0; color: var(--ink) }
+.heroimg { width: 100%; height: auto; display: block }
+h2 { font: 700 clamp(1.55rem, 3vw, 2.05rem)/1.12 var(--display); letter-spacing: -.012em; margin: 0; text-wrap: balance }
+p, ul, ol { margin: 0; max-width: 66ch }
+ul, ol { padding-left: 1.2em; display: grid; gap: .4rem }
+a { color: var(--sea) }
+code, .num { font-family: var(--mono); font-size: .88em }
+code { overflow-wrap: anywhere }
+main { display: grid; gap: 4.5rem; min-width: 0 }
+section { display: grid; gap: 1.1rem; min-width: 0; scroll-margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr) }
+nav { font-size: .93rem }
+nav b { display: block; font: 500 .74rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin-bottom: .6rem }
+nav ol { list-style: none; padding: 0; gap: 0; border-left: 1px solid var(--line) }
+nav a { display: block; padding: .28rem 0 .28rem .9rem; color: var(--soft); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px }
+nav a:hover, nav a:focus-visible { color: var(--ink); border-left-color: var(--sea) }
+@media (min-width: 980px) { .sheet { grid-template-columns: 190px minmax(0, 1fr) } nav { position: sticky; top: calc(1.5rem + env(safe-area-inset-top, 0px)); align-self: start } }
+@media (max-width: 979px) { nav ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border-left: 0 } nav a { padding-left: 0 } }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line); margin: 0 }
+.facts div { padding: .75rem .9rem .75rem 0; border-bottom: 1px solid var(--line) }
+.facts dt { font-size: .84rem; color: var(--soft) } .facts dd { margin: 0; font-weight: 600 }
+figure { margin: .4rem 0; display: grid; gap: .6rem; min-width: 0 }
+figcaption, .cap { font-size: .9rem; line-height: 1.5; color: var(--soft); max-width: 72ch; margin: 0 }
+figure img, figure video { display: block; max-width: 100%; height: auto }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .6rem }
+.pair.fit { grid-template-columns: var(--cols) }
+@media (max-width: 560px) { .pair.fit { grid-template-columns: minmax(0, 1fr) } }
+.four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem }
+@media (max-width: 560px) { .four { grid-template-columns: minmax(0, 1fr) } }
+.tile { display: grid; gap: .3rem; align-content: start }
+.tile span { font-size: .84rem; color: var(--soft) }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px }
+.wide { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; min-width: 520px }
+th { text-align: left; font-weight: 600; font-size: .84rem; color: var(--soft); padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { padding: .42rem .8rem .42rem 0; border-bottom: 1px solid var(--line); vertical-align: top }
+td.n, th.n { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right }
+.note { border-top: 1px solid var(--line); padding-top: .9rem; color: var(--soft); font-size: .95rem }
+.note p { max-width: 80ch }
+.swatches { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: .88rem; color: var(--soft) }
+.swatches span { display: inline-flex; align-items: center; gap: .4rem }
+.swatches i { display: inline-block; width: 28px; height: 18px; border-radius: 2px }
+</style>
+</head>
+<body>
+<div class="sheet">
+<header class="top">
+  <p class="cap"><a href="./">Back to the tunnel</a></p><h1>Hive Explained</h1>
+  <p class="lead">A walk down a tunnel of flesh that never ends. Tendons run from wall to wall, sacs hang from the roof with something curled inside, windows of skin glow in the walls, and a pulse of light travels down the tunnel over shallow water. Nothing here is a model: the place is a list of simple shapes, baked into a volume of distances, and the picture is found by rays. A mesh is made too, but only to tell the rays where to start. It loops every 20 seconds.</p>
+  <img class="heroimg" src="./notes/hero.jpg" width="1600" height="800" alt="A red tunnel of flesh: tendons crossing from wall to wall, glowing orange sacs hanging on cords, their light on wet walls and on water">
+  <dl class="facts">
+    <div><dt>Loop</dt><dd>20 s, 32 m of tunnel</dd></div>
+    <div><dt>The place</dt><dd>5,275 capsules, 22 sacs, 22 windows</dd></div>
+    <div><dt>Volume</dt><dd>192 × 128 × 448 cells of 7 cm</dd></div>
+    <div><dt>Hull</dt><dd>660,772 triangles</dd></div>
+    <div><dt>Made at start-up</dt><dd>about 1.2 s, all of it</dd></div>
+    <div><dt>Frame</dt><dd>about 7 ms at a million rays</dd></div>
+  </dl>
+</header>
+
+<nav aria-label="Contents"><b>Contents</b><ol>
+  <li><a href="#loop">A tunnel without an end</a></li><li><a href="#lists">The place is a list</a></li><li><a href="#volume">Baked into a volume</a></li><li><a href="#skins">Skins thinner than a cell</a></li><li><a href="#hull">A hull of triangles</a></li><li><a href="#start">Where the rays start</a></li><li><a href="#light">Light kept in a volume</a></li><li><a href="#shading">The picture, in layers</a></li><li><a href="#air">Air and water</a></li><li><a href="#glow">Glow</a></li><li><a href="#speed">From 21 ms to 7</a></li><li><a href="#three">With three.js, and without</a></li>
+</ol></nav>
+
+<main>
+<section id="loop">
+  <h2>A tunnel without an end</h2>
+  <p>There are 32 metres of tunnel, and they repeat. Everything that makes the place is periodic in that length, so the far end joins the near one with no seam. The walk covers exactly one length in 20 seconds, which brings the eye back to where it started with the same view ahead.</p>
+  <p>What moves is made to agree with that. The pulse of light and swelling beats six times a loop and runs down the tunnel as two waves. The eye's footfalls, its sway and its slow look about use whole numbers of cycles. The drifting noise in the water and the air moves by whole tiles. The motes swing round their places once, twice and three times a loop, and every drip falls a whole number of times.</p>
+  <figure>
+    <video src="./notes/clip.mp4" width="512" height="512" autoplay muted loop playsinline style="max-width:512px;width:100%"></video>
+    <figcaption>One loop, as it plays (square cut, rendered frame by frame).</figcaption>
+  </figure>
+</section>
+
+<section id="lists">
+  <h2>The place is a list</h2>
+  <p>The hive starts as a few lists of numbers, made from a seed. No surface exists yet, only descriptions of simple shapes.</p>
+  <ul>
+    <li><b>Air.</b> Twenty-two balls strung along a swaying path. Where they run into each other is the tunnel; everything else is flesh.</li>
+    <li><b>Strands.</b> Chains of tapering capsules, 659 chains and 5,275 capsules in all. Tendons cross from wall to wall as two to four twisted cords that splay where they root. Creepers lie along the walls, ribs go round the tunnel, cords hold the sacs, and veins cross each window.</li>
+    <li><b>Sacs.</b> Twenty-two of them, each an egg shape with a neck. Half hang from the roof and half lie in clutches by the water. Each has a light inside.</li>
+    <li><b>Windows.</b> Twenty-two bowls cut behind the wall, with the wall's own surface kept across the opening as a drum skin and a light at the back.</li>
+  </ul>
+  <figure>
+    <img src="./notes/plan.jpg" width="1600" height="1156" alt="Two diagrams of the tunnel. From above: a winding band of air with a tangle of pale strands across it, yellow discs for sacs and orange glows for windows along the walls. From the side: the same, with sacs hanging on cords and a line for the water" loading="lazy">
+    <figcaption>One length of the tunnel drawn straight from the lists: from above, and from the side. The dashed line is the walk.</figcaption>
+  </figure>
+  <div class="swatches" aria-label="Legend">
+    <span><i style="background:#6b2420"></i>Air</span>
+    <span><i style="background:#e0a58c"></i>Strands</span>
+    <span><i style="background:#ffc23d"></i>Sacs</span>
+    <span><i style="background:#ff7a2e"></i>Windows</span>
+  </div>
+  <p>Two rules about joining matter for the look. The capsules of one chain are joined plainly, so a tendon is one smooth thing; a soft join would swell every joint into a knuckle. Different chains melt into each other and into the walls softly, which is what makes a tendon grow out of the flesh and not poke through it.</p>
+</section>
+
+<section id="volume">
+  <h2>Baked into a volume</h2>
+  <p>Asking 5,000 capsules "how far are you" at every step of every ray is far too slow. So the lists are asked once, on the graphics card, for every cell of a grid: 192 × 128 × 448 cells of 7 centimetres, about 11 million of them. Each cell keeps four numbers: the distance to the flesh, two numbers that describe thin skins, and how much the flesh there swells with the pulse. The bake takes about 270 milliseconds when the page starts.</p>
+  <figure>
+    <div class="pair fit" style="--cols: 1.5fr 2.333fr">
+      <img src="./notes/section.jpg" width="1152" height="768" alt="A cross-section of the tunnel: a dark hollow ringed by contour lines, a teardrop sac outlined in yellow hanging in it, two amber bowls in the roof, and a thin line for the water" loading="lazy">
+      <img src="./notes/slice.jpg" width="1344" height="576" alt="A level cut along the tunnel: a winding dark channel with rings of contour lines round each tendon and yellow rings where sacs are cut" loading="lazy">
+    </div>
+    <figcaption>Two cuts through the baked volume, read back from the card. Left: across the tunnel, through a hanging sac and two windows; the thin line is the water. Right: level, at the height of the eye. Dark is air, with a contour every 20 cm of distance; the pale line is the flesh's surface; yellow is skin.</figcaption>
+  </figure>
+  <p>A ray then walks by <i>sphere tracing</i>. It reads the distance where it stands, knows nothing is nearer than that, and steps that far. In open air it strides; near a surface it creeps. The contours in the cuts are those step sizes.</p>
+  <p>To keep the bake quick, each slab of the grid looks only at the strands that come near it, and no cell stores a distance longer than a metre and a half.</p>
+</section>
+
+<section id="skins">
+  <h2>Skins thinner than a cell</h2>
+  <p>A sac's skin is about 3 centimetres thick, and a cell is 7. A grid of plain distances would lose it: the skin falls between the cell centres and leaves holes. So a skin is not stored as a solid. The grid keeps the signed distance to the skin's <i>middle surface</i>, which is smooth and survives coarse cells, and a second number for the region where a skin exists at all. The thickness is put back at the moment a ray asks.</p>
+  <p>A ray that meets flesh stops. A ray that meets a skin is tinted and goes on, into the sac and out the far side. The hot core of a sac comes from really looking through it.</p>
+  <figure>
+    <div class="pair fit" style="--cols: 1.6fr 1fr">
+      <img src="./notes/stage-skins.jpg" width="1280" height="800" alt="The tunnel with the flesh left flat grey and only the skins shaded: glowing orange sacs with a web of veins" loading="lazy">
+      <img src="./notes/close-picture.jpg" width="800" height="800" alt="A hanging sac close up: orange cells between dark red veins, and the dark outline of something curled inside" loading="lazy">
+    </div>
+    <figcaption>Left: only the skins shaded, the flesh left flat. Right: a sac close up, with what lives in it.</figcaption>
+  </figure>
+  <p>The veins are a cell pattern baked into a small repeating texture, bent by noise. The creature inside is a chain of five soft balls that turns once a loop and twitches when the pulse passes. It is not lit at all. A sac's glow is the shading of its own skin, so anything inside can only show as a shadow on that skin: for each sac a ray crosses, the page finds how much of the creature lies along the ray and darkens the skin's glow by that.</p>
+</section>
+
+<section id="hull">
+  <h2>A hull of triangles</h2>
+  <p>The first version marched every ray from the eye. Most of those steps were spent crossing empty air to reach the first surface. So after the bake the volume is read back and turned into a mesh by <i>surface nets</i>: one corner in every cell the surface passes through, joined into quads. One length of tunnel comes to 660,772 triangles and takes about a third of a second.</p>
+  <figure>
+    <img src="./notes/hull.jpg" width="1280" height="800" alt="The tunnel as a triangle mesh, each facet coloured by the direction it faces: pinks, blues and greens, with the wireframe drawn over it" loading="lazy">
+    <figcaption>The hull alone, each facet in the colour of the way it faces, with its edges drawn over it.</figcaption>
+  </figure>
+  <p>The hull is not the flesh. It is drawn a little way <i>outside</i> it: outside the furthest the pulse can swell the flesh and the wrinkles can push it, and a cell fatter for skins. It has none of the fine detail. It is never seen in the picture, and not one of its triangles is shaded. It only has to promise that nothing lies between the eye and itself.</p>
+  <figure>
+    <div class="pair">
+      <img src="./notes/close-hull.jpg" width="800" height="800" alt="The hanging sac as a smooth teardrop of triangles with tendons behind it" loading="lazy">
+      <img src="./notes/close-picture.jpg" width="800" height="800" alt="The same sac in the finished picture, veined and glowing" loading="lazy">
+    </div>
+    <figcaption>The same view as triangles and as the picture. Everything that makes it look alive, the veins, the wet grain, the light, is found by the rays inside that smooth shell.</figcaption>
+  </figure>
+  <figure>
+    <img src="./notes/hull-clay.jpg" width="1280" height="800" alt="The same tunnel mesh in grey clay with its wireframe" loading="lazy">
+    <figcaption>In clay. On <a href="./?view=study&amp;free">the three.js page</a> the hull can be looked at by itself and flown round.</figcaption>
+  </figure>
+</section>
+
+<section id="start">
+  <h2>Where the rays start</h2>
+  <p>Each frame the hull is drawn first, into a picture that holds one number for every pixel: how far away the hull is there. A ray reads its pixel and begins a centimetre short of that distance. Up to there it has crossed only air.</p>
+  <figure>
+    <img src="./notes/start.jpg" width="1280" height="800" alt="A depth picture of the tunnel: near tendons pale, the far end dark" loading="lazy">
+    <figcaption>What the hull gives the march: metres to the hull in every pixel, pale near, dark far. The few teal pixels have no answer.</figcaption>
+  </figure>
+  <p>The rule for a missing answer keeps it safe. A pixel whose nearest hull face is a back face, or that has no hull at all, gets zero, and its ray is marched from the eye as before. So a gap in the hull costs time and never a hole in the picture. A check counts the pixels that meet something before their hull says so, and finds none.</p>
+  <figure>
+    <div class="pair">
+      <img src="./notes/steps-eye.jpg" width="1280" height="800" alt="A heat picture of the tunnel, bright orange and white almost everywhere" loading="lazy">
+      <img src="./notes/steps-hull.jpg" width="1280" height="800" alt="The same heat picture, mostly dark purple, with only the sacs bright" loading="lazy">
+    </div>
+    <figcaption>Steps a ray takes to find what it sees, brighter is more. Left: marched from the eye, 30 steps a pixel here. Right: started at the hull, under 8. The sacs stay bright, since a ray through a skin has more to cross. The water's own rays are counted apart and not shown.</figcaption>
+  </figure>
+  <p>The water mirrors the tunnel, and mirrored rays have the same problem. The hull is drawn a second time, turned over in the water's face, and those rays leap to it too.</p>
+</section>
+
+<section id="light">
+  <h2>Light kept in a volume</h2>
+  <p>There are 44 lights, one in every sac and behind every window. Asking all of them at every shaded pixel is out of the question. So the light is also baked: for every cell of a coarser grid, 96 × 64 × 224, each light is gathered with a soft shadow cast by the flesh. A cell keeps how much light arrives and the direction most of it comes from, which is enough to light a surface facing any way. A slow diffusion then lets the light seep round corners, standing in for bounce.</p>
+  <figure>
+    <img src="./notes/light.jpg" width="1344" height="1162" alt="Two level cuts through the light in the tunnel, one above the other: pools of orange round lights, darker streaks of shadow behind tendons, differently bright in the two" loading="lazy">
+    <figcaption>The light's volume cut level at the eye's height, at two moments half a beat apart. Orange where light comes from one direction, crimson where it comes from all round. The dark streaks are tendons' shadows.</figcaption>
+  </figure>
+  <p>The pulse is the cheap part. Four volumes are baked, one for each quarter of the pulse, with every light at the strength it has then. Each frame they are mixed with four weights into the one the picture uses. So a wave of light runs down the tunnel for the price of one small blend.</p>
+  <p>The same bake keeps, for every cell, one bit for each light: can this cell see it? The wet highlights on the flesh use those bits to know which lights to try, with no shadow ray at all.</p>
+</section>
+
+<section id="shading">
+  <h2>The picture, in layers</h2>
+  <p>With a place to stand and light to read, a ray's colour is put together in steps.</p>
+  <figure>
+    <div class="four">
+      <div class="tile"><img src="./notes/stage-march.jpg" width="1280" height="800" alt="The tunnel as flat grey shapes in haze, sacs as plain lamps with a dark shape inside" loading="lazy"><span>1. What the rays find: flesh, skins as plain lamps, haze.</span></div>
+      <div class="tile"><img src="./notes/stage-skins.jpg" width="1280" height="800" alt="The same with the sacs' skins veined and glowing" loading="lazy"><span>2. The skins shaded.</span></div>
+      <div class="tile"><img src="./notes/stage-smooth.jpg" width="1280" height="800" alt="The same with the flesh lit red and wet, but smooth" loading="lazy"><span>3. The flesh lit from the volume, still smooth.</span></div>
+      <div class="tile"><img src="./notes/stage-final.jpg" width="1280" height="800" alt="The finished picture: fibrous flesh, wet highlights, motes" loading="lazy"><span>4. With the relief: wrinkles, fibres, wet highlights.</span></div>
+    </div>
+    <figcaption>One frame, built up by switching parts of the shading on.</figcaption>
+  </figure>
+  <ul>
+    <li><b>Relief.</b> The fine surface is noise added to the distance, and the shading normal comes from looking at it a little to each side. Only the coarse part is felt by the march itself; the finer parts fade out as they get smaller than a pixel.</li>
+    <li><b>Grain.</b> Every strand is kept a second time as a line with a frame carried along it. A small volume stores, for each cell, where it sits across and along the nearest strand. Noise read in those coordinates is drawn out along the tendon and twists with it, which gives sinew and not porridge.</li>
+    <li><b>Wet highlights.</b> Each pixel reads a short list of nearby lights from a coarse grid, keeps those its cell can see, and adds a highlight for the two brightest.</li>
+    <li><b>Colour.</b> Where the light comes from one direction it has the lamps' orange. Where it is diffuse it turns a deeper crimson. Thin flesh lets some light through.</li>
+  </ul>
+</section>
+
+<section id="air">
+  <h2>Air and water</h2>
+  <p>The air is hazy, and the haze is lit by the same light volume. Haze is smooth, so it is not gathered ray by ray. Once a frame a small volume shaped like the view is filled: one column for every 8 × 8 pixels, 73 slices deep, each slice holding the light sent to the eye so far and how much air lies in front. A ray looks it up once, at the distance where it starts.</p>
+  <figure>
+    <div class="pair">
+      <img src="./notes/air-off.jpg" width="1280" height="800" alt="The tunnel in clear air: hard, dark, the far end sharp" loading="lazy">
+      <img src="./notes/air-on.jpg" width="1280" height="800" alt="The same with haze glowing round the sacs and motes drifting in the light" loading="lazy">
+    </div>
+    <figcaption>Without the air, and with it: haze, motes and drips.</figcaption>
+  </figure>
+  <p>The motes and the falling drops are the only things in the picture drawn as triangles: 24,000 small squares added over the finished march. Each reads the light volume where it floats, so it shows only in the light, and brightest when seen against a lamp. The hull's distance picture hides those behind flesh.</p>
+  <p>The water is a flat plane. Where a ray meets it, a mirrored ray is marched for the reflection and a short one for what lies under. That was the dearest single part of a frame, so it has a pass of its own at half size, of the <i>still</i> water. The full-size picture then adds the ripples by working out where each rippled ray would have landed in that still mirror. Drawing the rippled mirror itself at half size turned it to blobs; this keeps the squiggles sharp.</p>
+  <figure>
+    <div class="pair">
+      <img src="./notes/water-off.jpg" width="1280" height="470" alt="The floor of the tunnel as dry flesh" loading="lazy">
+      <img src="./notes/water-on.jpg" width="1280" height="470" alt="The same floor under water, mirroring the sacs, with rings spreading where a drop fell" loading="lazy">
+    </div>
+    <figcaption>The floor dry, and under water. The rings are from drips: each frame they are drawn from above into a map of the water's slope, which the water's shading reads once.</figcaption>
+  </figure>
+</section>
+
+<section id="glow">
+  <h2>Glow</h2>
+  <p>The march's picture is in real light values, far brighter in the sacs than a screen can show. The last passes spread the brightest parts in six sizes of blur and add them back, then apply a film curve, a vignette and grain. Because the motes are added before this, they glow for free.</p>
+  <figure>
+    <div class="pair">
+      <img src="./notes/glow-off.jpg" width="1280" height="800" alt="The tunnel with crisp sacs and no glow round them" loading="lazy">
+      <img src="./notes/glow-on.jpg" width="1280" height="800" alt="The same with a soft glow round every sac" loading="lazy">
+    </div>
+    <figcaption>Before the glow, and after.</figcaption>
+  </figure>
+</section>
+
+<section id="speed">
+  <h2>From 21 ms to 7</h2>
+  <p><a href="./first.html">The first version</a> marched every ray from the eye and took about 21 milliseconds a frame at 1.1 million rays, which is under 50 pictures a second. The same picture now takes about 7. These were measured in an ordinary Chrome window over several days, so read the column as a trend and not as one experiment.</p>
+  <div class="wide"><table>
+    <thead><tr><th>Step</th><th class="n">ms a frame after</th></tr></thead>
+    <tbody>
+      <tr><td>Every ray marched from the eye</td><td class="n">about 21</td></tr>
+      <tr><td>The hull, leaner shading, haze in a volume, which lights each cell sees</td><td class="n">13.5–14.7</td></tr>
+      <tr><td>The water in a pass of its own at half size, with a mirrored hull</td><td class="n">10.4–13.5</td></tr>
+      <tr><td>Skins crossed in one stride</td><td class="n">10.5–12.6</td></tr>
+      <tr><td>A copy of the shader written for the current settings</td><td class="n">9.7</td></tr>
+      <tr><td>Flesh shaded after the march, not inside its loop</td><td class="n">6.8–7.8</td></tr>
+    </tbody>
+  </table></div>
+  <p>The last two were the largest, and neither changes a pixel. The shader has many switches, for debugging and for quality. Read as numbers at run time, every one of them is a branch the card has to carry. So a second copy of the shader is built with the current settings written into its text as constants, and the compiler throws the dead branches away. The other was moving the flesh's shading out of the marching loop: the loop only finds the place, and the shading runs once afterwards.</p>
+  <div class="note"><p>Some things that should have helped did not. Baking the relief's slope into textures, to save looking at the noise several times, won a tenth of what it promised: the extra textures cost as much to read as the looks they replaced. Reading a small copy of the volume was no faster than reading the big one. On this card the cost was rarely memory or the number of reads. It was work that some pixels do and their neighbours do not.</p></div>
+</section>
+
+<section id="three">
+  <h2>With three.js, and without</h2>
+  <p>The triangles are drawn by three.js. Its renderer is handed the page's own device, so its passes and the hand-written ones sit in one queue. three.js draws the hull, the mirrored hull, the motes and the drops, and owns the camera and its controls. The march, the light, the haze and the glow are passes written by hand in WGSL.</p>
+  <figure>
+    <img src="./notes/split.jpg" width="1280" height="800" alt="A split view: on the left the tunnel as coloured wireframe triangles, on the right the same view as the finished red picture" loading="lazy">
+    <figcaption>The split view: three.js's triangles on the left, what the rays make of them on the right. The line follows the pointer.</figcaption>
+  </figure>
+  <p>One camera is the eye of both. The march builds its rays from where the eye is and its three axes, and those are three columns of the camera's matrix. So the walk only sets the camera, which then turns a little toward the pointer; with "free look" ticked the mouse has it altogether. Let go, the eye is kept above the water and out of the flesh.</p>
+  <figure>
+    <img src="./notes/inspector.jpg" width="1280" height="800" alt="The split view with three.js's Inspector panel open below it, listing renders named hull, hull in the water, motes and drops, study, with times beside each" loading="lazy">
+    <figcaption>three.js's own Inspector lists what it draws. Its GPU column cannot see the hand-written passes and puts their time on whatever it draws next: the 6.8 ms against "motes and drops" is the march.</figcaption>
+  </figure>
+  <p><a href="./hybrid.html">The same page also exists with no library at all</a>, every pass written by hand. It draws the same picture at the same speed.</p>
+  <div class="wide"><table>
+    <thead><tr><th>ms a frame, at four places of the walk</th><th class="n">0.1</th><th class="n">0.35</th><th class="n">0.6</th><th class="n">0.85</th></tr></thead>
+    <tbody>
+      <tr><td>By hand</td><td class="n">6.76</td><td class="n">6.45</td><td class="n">7.21</td><td class="n">6.33</td></tr>
+      <tr><td>With three.js</td><td class="n">6.73</td><td class="n">6.38</td><td class="n">7.10</td><td class="n">6.23</td></tr>
+    </tbody>
+  </table></div>
+  <p>Its whole script is 63 kB gzipped, against 289 kB with three.js. Neither downloads a texture or a model: everything is made when the page starts.</p>
+  <div class="note"><p>Try it: <a href="./?view=split">split view</a>, <a href="./?view=study&amp;free">the hull alone, free to fly</a>, <a href="./?view=study&amp;clay&amp;wire=0.8&amp;free">in clay</a>, <a href="./?view=split&amp;inspector">with the Inspector</a>, <a href="./hybrid.html">with no library</a>. The pictures on this page were taken from the three.js page by <code>tools/notes.mjs</code>.</p></div>
+</section>
+</main>
+</div>
+</body>
+</html>
