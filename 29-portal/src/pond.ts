@@ -390,10 +390,18 @@ const sketch: Sketch<"webgpu"> = async ({ wrap, canvas, width, height: tall, pix
     import.meta.hot.dispose(() => wrap.dispose());
     import.meta.hot.accept(() => location.reload());
   }
-  const note = document.getElementById("note");
-  const say = (text: string) => note && (note.textContent = text);
+  // (index.html's loader: how far the start has got, as the light in its word; words only if it cannot start.
+  // pond.html has a plain line of text instead)
+  const note = document.getElementById("note"),
+    loader = document.getElementById("loader");
+  const STAGES: Record<string, number> = { "painting clouds": 0.15, "feathering egrets": 0.35, "a wind in her hair": 0.55, drawing: 0.85 };
+  const say = (text: string) => {
+    if (note) note.textContent = text;
+    if (loader && STAGES[text] !== undefined) loader.style.setProperty("--p", `${Math.round(12 + 88 * STAGES[text])}%`);
+  };
   if (!navigator.gpu) {
     say("this needs WebGPU: Chrome, Edge or Safari 26");
+    if (loader) (loader.classList.add("stuck"), (loader.querySelector(".not")!.textContent = "this needs WebGPU: Chrome, Edge or Safari 26"));
     return;
   }
   // (?gpu: the card times its own passes, for tools/budget.mjs)
@@ -1870,7 +1878,11 @@ const sketch: Sketch<"webgpu"> = async ({ wrap, canvas, width, height: tall, pix
   // turn is too, and the loop stays exact.
   const mid = new Vector3();
   const keepHerIn = () => {
-    mid.copy(girl.state.hips).add(girl.state.head).multiplyScalar(0.5);
+    // not her hips and head themselves: they bob with every stride, and so did the eye. Her place on her line, at
+    // the height their middle keeps on average (1.04 m) over the ground or the water (a soft max, no kink at the bank)
+    const gx = girl.state.x,
+      ground = heightJS(gx, 0);
+    mid.set(gx, 0.5 * (ground + Math.sqrt(ground * ground + 0.01)) + 1.04, 0);
     camera.worldToLocal(mid);
     if (mid.z > -0.5) return;
     const ty = Math.tan((camera.fov * Math.PI) / 360),
@@ -1978,6 +1990,10 @@ const sketch: Sketch<"webgpu"> = async ({ wrap, canvas, width, height: tall, pix
   frame(0);
   state.ready = true;
   note?.remove();
+  // (the loader lets go: the word fills, it fades over the picture, and is taken away after)
+  loader?.style.setProperty("--p", "100%");
+  setTimeout(() => loader?.classList.add("done"), 350);
+  setTimeout(() => loader?.remove(), 1800);
 
   wrap.render = ({ playhead }) => {
     if (state.pause) return;

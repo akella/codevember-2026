@@ -46,6 +46,13 @@ the picture was to keep crisp shapes but be painted.
 
 `?brush=` the stroke size (0 off), `?stretch=` how long strokes stretch along edges, `?sectors=8`, `?heads=0`.
 
+The loader, CSS only in `index.html`: the word, lit from the left as the start goes on, over an old door standing in
+a pond on a hill of flowers. The door swings open on the other time of day, the eye goes up to it and through, and
+as the opening fills the screen the two times have changed places (fireflies come out of the night's door into the
+evening, the evening's light pours out of its door over the night). One animated number is the eye's way to the
+door: it scales the door and cuts the other world, which is never scaled, to the door's opening, so the view
+through the door always lines up with the screen and the swap at the end is unseen. `?loader` keeps it in stills.
+
 ## pond.html: evening and night, through a door in a pond
 
 A girl runs with a kite over hills of long grass. In every hollow lies a small pond she runs across, each step
