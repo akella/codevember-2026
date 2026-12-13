@@ -41,5 +41,6 @@ Required Notice: Copyright 2026 Yuri Artiukh (https://github.com/akella/codevemb
 What is not mine keeps its own licence and is not covered by the above: models, clouds, motion clips, fonts and
 textures by other people, each credited in its day's README.
 
-The 3D scans of me (the `akella*.glb` models, in `22-echo` and `26-anamorph/public/models`) are not covered either.
+The 3D scans of me (the `akella*.glb` models, in `22-echo`, `26-anamorph/public/models` and
+`29-portal/public/models`) are not covered either.
 They are here only so that the pages run: please do not reuse them, for anything, commercial or not.

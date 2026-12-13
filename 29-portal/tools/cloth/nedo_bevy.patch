@@ -1,0 +1,67 @@
+diff --git a/src/bin/two_layers.rs b/src/bin/two_layers.rs
+index 4dad452..71709b8 100644
+--- a/src/bin/two_layers.rs
++++ b/src/bin/two_layers.rs
+@@ -17,7 +17,7 @@ use nedo_bevy::scene::ClothScene;
+ use nedo_bevy::weights::Weights;
+ use safetensors::Dtype;
+ 
+-const MAX_FRAMES: usize = 4040;
++const MAX_FRAMES: usize = 40000;
+ const SAVE_STRIDE: usize = 10;
+ 
+ fn main() {
+@@ -28,6 +28,7 @@ fn main() {
+         PathBuf::from("research/out/two_layers/rollout.safetensors");
+     let mut profile = false;
+     let mut drape = false;
++    let mut hoodie = false;
+     let mut jump = false;
+     let mut iterations = 15;
+     let mut args = std::env::args().skip(1);
+@@ -48,6 +49,7 @@ fn main() {
+             "--profile" => profile = true,
+             "--sphere" => drape = true,
+             "--jump" => jump = true,
++            "--hoodie" => hoodie = true,
+             "--iterations" => {
+                 iterations = args
+                     .next()
+@@ -65,6 +67,8 @@ fn main() {
+ 
+     let scene = if drape {
+         ClothScene::sphere(1, iterations)
++    } else if hoodie {
++        ClothScene::hoodie(&scene_path, iterations).expect("scene loads")
+     } else if jump {
+         ClothScene::jump(&scene_path).expect("scene loads")
+     } else {
+diff --git a/src/scene.rs b/src/scene.rs
+index 664cd00..e3264ec 100644
+--- a/src/scene.rs
++++ b/src/scene.rs
+@@ -136,6 +136,24 @@ impl ClothScene {
+         )
+     }
+ 
++    /// A hoodie on a walking man (the portal page's): a heavier cotton than the dress, more iterations.
++    pub fn hoodie(path: &Path, iterations: usize) -> Result<Self, String> {
++        let env = |k: &str, d: f64| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
++        let mut config = crate::gpu::garment::GarmentConfig::jump();
++        config.iterations = iterations;
++        Self::recorded(
++            "Hoodie",
++            path,
++            crate::cloth::Material {
++                density: env("NEDO_DENSITY", 0.3),
++                tri_ke: env("NEDO_TRI_KE", 15.0),
++                tri_ka: env("NEDO_TRI_KA", 25.0),
++                edge_ke: env("NEDO_EDGE_KE", 0.002),
++            },
++            config,
++        )
++    }
++
+     /// The authors' Two layers scene with its released settings.
+     pub fn two_layers(path: &Path) -> Result<Self, String> {
+         Self::recorded(

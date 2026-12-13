@@ -1,0 +1,1226 @@
+// Portal, the TV take: the same walk through blue fog over the wet floor (doors.ts), but instead of doors old
+// television sets hang all round, at every height, on cables that go up out of sight; most are on, showing bits
+// of the other days' loops through a tube's glass (curved, lines, colour bleeding, snow between channels), a few
+// stuck on snow or on no signal. Their light is baked as the doors' was (every screen a rectangle, light.ts); the
+// sets near the lane have their light taken apart so it goes up and down with what they show. The one over the
+// man where he stops is off until he looks up at it.
+import type { Sketch, SketchSettings } from "ssam";
+import { ssam } from "ssam";
+import GUI from "three/examples/jsm/libs/lil-gui.module.min.js";
+import Stats from "three/examples/jsm/libs/stats.module.js";
+import { bloom } from "three/examples/jsm/tsl/display/BloomNode.js";
+import { gaussianBlur } from "three/examples/jsm/tsl/display/GaussianBlurNode.js";
+import * as TSL from "three/tsl";
+import {
+  ACESFilmicToneMapping,
+  AdditiveBlending,
+  Bone,
+  BufferAttribute,
+  BufferGeometry,
+  ClampToEdgeWrapping,
+  Color,
+  Data3DTexture,
+  DoubleSide,
+  FrontSide,
+  Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Mesh,
+  MeshBasicNodeMaterial,
+  Object3D,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Quaternion,
+  RedFormat,
+  RenderPipeline,
+  RepeatWrapping,
+  RGBAFormat,
+  Scene,
+  SkinnedMesh,
+  SRGBColorSpace,
+  Texture,
+  TextureLoader,
+  UnsignedByteType,
+  Vector2,
+  Vector3,
+  Vector4,
+  WebGPURenderer,
+} from "three/webgpu";
+import { FROX, makeLight } from "./light.ts";
+import { NOISE, noiseVolume } from "./noise.ts";
+import { DDIMS, EYE_H, GMIN, GSIZE, pathX, PERIOD, SDIMS } from "./plan.ts";
+import { figure, STAND_Z, STOP, walked } from "./story.ts";
+import { ATLAS, buildTv, CH, tvContent, type TvBuilt } from "./tvplan.ts";
+import { loadWalker, turnWorld } from "./walker.ts";
+import { clone as cloneRig } from "three/examples/jsm/utils/SkeletonUtils.js";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const T: any = TSL;
+const {
+  Fn,
+  float,
+  int,
+  vec2,
+  vec3,
+  vec4,
+  uniform,
+  attribute,
+  positionWorld,
+  positionGeometry,
+  positionView,
+  normalWorld,
+  cameraPosition,
+  modelWorldMatrix,
+  screenUV,
+  texture,
+  texture3D,
+  uv,
+  mrt,
+  output,
+  convertToTexture,
+  instancedArray,
+  Discard,
+  If,
+} = T;
+const { max, min, abs, dot, cross, normalize, mix, clamp, smoothstep, fract, floor, sin, cos, exp, step, length, pow, sqrt, log2, fwidth, reflect, perspectiveDepthToViewZ, cameraNear, cameraFar } = T;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+
+const query = new URLSearchParams(location.search);
+const num = (k: string, d: number) => (query.has(k) ? Number(query.get(k)) : d);
+
+const look = {
+  // the place (changing these builds it again)
+  seed: num("seed", 5),
+  tvs: 520,
+  onShare: 0.8,
+  spread: 11,
+  high: 24,
+  grounded: 0.16,
+  dyns: 12, // how many sets near the lane light the fog as their pictures change (besides the one over him)
+  shaftShare: 0.25,
+  heroClip: 19,
+  // the light (these bake it again)
+  screenLight: 10,
+  glowLight: 10,
+  skyLight: 0.25,
+  woodStop: 30,
+  octA: 0.55,
+  octB: 0.45,
+  reach: 11,
+  roofTop: 62,
+  // the fog
+  fog: 0.06,
+  patches: 0.55,
+  wisps: 0.9,
+  groundFog: 1.2,
+  groundY: 0.2,
+  groundH: 1.2,
+  wear: 0.35,
+  albedo: 0.95,
+  warm: "#c4d8ff", // the screens' light
+  warmK: 1,
+  warmDeep: 0.12,
+  shafts: 3,
+  shaftReach: 14,
+  shaftNear: 3,
+  shaftFar: 9,
+  shaftFog: 1,
+  haze: 0.6,
+  shaftFloor: 1,
+  drizzleShaft: 8,
+  cold: "#5f86d0",
+  coldK: 0.9,
+  ambient: 0.012,
+  jitter: 0.5,
+  selfShade: 0.3,
+  shadeK: 1.2,
+  shadeUp: 0.8,
+  // the sets
+  screen: 2.4, // how bright the pictures are
+  screenSat: 0.35, // how much colour they keep
+  scan: 1, // the tube: lines, the grille, the bowing
+  glitch: 1,
+  caseK: 1,
+  wellGlow: 0.15,
+  sheen: 0.6,
+  cableK: 1,
+  cableSheen: 1.5,
+  cablePx: 1, // the least a cable is drawn across, in pixels
+  // the floor
+  stone: 0.16,
+  wet: 1,
+  puddles: 0.65,
+  rough: 0.55,
+  streak: 2.2,
+  ripple: 0.5,
+  // the drizzle
+  drops: 22000,
+  drizzle: 1,
+  rings: 1,
+  him: 0.55,
+  // the picture
+  mono: 0.8, // the whole picture toward grey
+  contrast: 1.4, // round a middle grey
+  exposure: 1.3,
+  bloom: 1.3,
+  bloomR: 0.85,
+  bloomThr: 0.75,
+  grain: 0.04,
+  fov: 58,
+  pitch: 0.14,
+  debug: 0,
+};
+type LookKey = keyof typeof look;
+const ranges: Partial<Record<LookKey, [number, number, number?]>> = {
+  seed: [1, 99, 1],
+  tvs: [0, 2000, 1],
+  onShare: [0, 1, 0.01],
+  spread: [3, 22, 0.1],
+  high: [0, 60, 0.1],
+  grounded: [0, 1, 0.01],
+  dyns: [0, 15, 1],
+  shaftShare: [0, 1, 0.01],
+  heroClip: [0, 20, 1],
+  screenLight: [0, 30, 0.1],
+  glowLight: [0, 40, 0.1],
+  skyLight: [0, 6, 0.01],
+  woodStop: [0, 100, 1],
+  octA: [0, 0.9, 0.01],
+  octB: [0.1, 0.9, 0.01],
+  reach: [4, 24, 0.5],
+  roofTop: [20, 62, 0.5],
+  fog: [0, 0.4, 0.001],
+  patches: [0, 1, 0.01],
+  wisps: [0, 3, 0.01],
+  groundFog: [0, 10, 0.05],
+  groundY: [-1, 3, 0.01],
+  groundH: [0.1, 5, 0.01],
+  wear: [0, 1, 0.01],
+  albedo: [0.3, 1, 0.01],
+  warmK: [0, 4, 0.01],
+  warmDeep: [0, 2, 0.01],
+  shafts: [0, 12, 0.01],
+  shaftReach: [2, 20, 0.1],
+  shaftNear: [0, 20, 0.1],
+  shaftFar: [0.5, 30, 0.1],
+  shaftFog: [0, 3, 0.01],
+  haze: [0, 1.5, 0.01],
+  shaftFloor: [0, 4, 0.01],
+  drizzleShaft: [0, 12, 0.01],
+  coldK: [0, 4, 0.01],
+  ambient: [0, 0.05, 0.0005],
+  jitter: [0, 1, 0.01],
+  selfShade: [0, 1, 0.01],
+  shadeK: [0, 6, 0.01],
+  shadeUp: [0, 3, 0.01],
+  screen: [0, 10, 0.01],
+  screenSat: [0, 1, 0.01],
+  scan: [0, 2, 0.01],
+  glitch: [0, 3, 0.01],
+  caseK: [0, 3, 0.01],
+  wellGlow: [0, 3, 0.01],
+  sheen: [0, 3, 0.01],
+  cableK: [0, 3, 0.01],
+  cableSheen: [0, 6, 0.01],
+  cablePx: [0, 3, 0.01],
+  stone: [0, 0.5, 0.005],
+  wet: [0, 1.5, 0.01],
+  puddles: [0, 1, 0.01],
+  rough: [0, 1, 0.01],
+  streak: [0, 6, 0.01],
+  ripple: [0, 3, 0.01],
+  drops: [0, 40000, 100],
+  drizzle: [0, 4, 0.01],
+  rings: [0, 4, 0.01],
+  him: [0, 1, 0.01],
+  mono: [0, 1, 0.01],
+  contrast: [0.5, 2, 0.01],
+  exposure: [0.1, 6, 0.01],
+  bloom: [0, 2, 0.01],
+  bloomR: [0, 1, 0.01],
+  bloomThr: [0, 4, 0.01],
+  grain: [0, 0.3, 0.001],
+  fov: [30, 100, 1],
+  pitch: [-0.3, 0.8, 0.01],
+  debug: [0, 3, 1],
+};
+const STRUCTURE: LookKey[] = ["seed", "tvs", "onShare", "spread", "high", "grounded", "dyns", "shaftShare", "heroClip"];
+const RELIGHT: LookKey[] = ["screenLight", "glowLight", "skyLight", "woodStop", "octA", "octB", "reach", "roofTop", "fog", "patches", "wisps", "groundFog", "groundY", "groundH"];
+const MAX_TV = 2400;
+
+const sketch: Sketch<"webgpu"> = async ({ wrap, canvas, width, height, pixelRatio }) => {
+  if (import.meta.hot) {
+    import.meta.hot.dispose(() => wrap.dispose());
+    import.meta.hot.accept(() => location.reload());
+  }
+  const note = document.getElementById("note");
+  const say = (text: string) => note && (note.textContent = text);
+  if (!navigator.gpu) {
+    say("this needs WebGPU: Chrome, Edge or Safari 26");
+    return;
+  }
+  const adapter = await navigator.gpu.requestAdapter();
+  const most = adapter?.limits.maxStorageTexturesPerShaderStage ?? 4;
+  if (most < 5) {
+    say("this card cannot hold the light: it needs five storage textures per stage");
+    return;
+  }
+  const renderer = new WebGPURenderer({ canvas, antialias: false, requiredLimits: { maxStorageTexturesPerShaderStage: Math.min(most, 8) } });
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(width, height, false);
+  renderer.toneMapping = ACESFilmicToneMapping;
+  await renderer.init();
+
+  const noiseData = noiseVolume(NOISE);
+  const noiseTex = new Data3DTexture(noiseData, NOISE, NOISE, NOISE);
+  noiseTex.format = RGBAFormat;
+  noiseTex.type = UnsignedByteType;
+  noiseTex.wrapS = noiseTex.wrapT = noiseTex.wrapR = RepeatWrapping;
+  noiseTex.minFilter = noiseTex.magFilter = LinearFilter;
+  noiseTex.unpackAlignment = 1;
+  noiseTex.needsUpdate = true;
+
+  // ---- the channels: one picture of all the clips' frames; how bright each frame is on average (for the light)
+  say("tuning in");
+  const atlas = await new TextureLoader().loadAsync("./tv/atlas.jpg");
+  atlas.colorSpace = SRGBColorSpace;
+  atlas.minFilter = LinearMipmapLinearFilter;
+  atlas.magFilter = LinearFilter;
+  atlas.generateMipmaps = true;
+  atlas.wrapS = atlas.wrapT = ClampToEdgeWrapping;
+  const lumTab = new Float32Array(CH.n * CH.frames);
+  {
+    const cw = 16,
+      chh = 12;
+    const cv = document.createElement("canvas");
+    cv.width = ATLAS.cols * cw;
+    cv.height = ATLAS.rows * chh;
+    const g = cv.getContext("2d", { willReadFrequently: true })!;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(atlas.image as CanvasImageSource, 0, 0, cv.width, cv.height);
+    const px = g.getImageData(0, 0, cv.width, cv.height).data;
+    const lin = (v: number) => Math.pow(v / 255, 2.2);
+    for (let tile = 0; tile < CH.clips * CH.frames; tile++) {
+      const tx = (tile % ATLAS.cols) * cw,
+        ty = Math.floor(tile / ATLAS.cols) * chh;
+      let sum = 0;
+      for (let y = 0; y < chh; y++)
+        for (let x = 0; x < cw; x++) {
+          const i = ((ty + y) * cv.width + tx + x) * 4;
+          sum += 0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2]);
+        }
+      lumTab[tile] = sum / (cw * chh);
+    }
+    for (let f = 0; f < CH.frames; f++) {
+      lumTab[CH.snow * CH.frames + f] = 0.45;
+      lumTab[CH.bars * CH.frames + f] = 0.32;
+      lumTab[CH.blank * CH.frames + f] = 0.6;
+      lumTab[CH.off * CH.frames + f] = 0;
+    }
+  }
+  // (the clips are mostly dark: a picture's light is raised a little toward the middle so that the dim ones still
+  // light the fog, as a tube's glow does)
+  for (let i = 0; i < CH.clips * CH.frames; i++) lumTab[i] = Math.min(1, 0.12 + Math.pow(lumTab[i], 0.75));
+  const clipMean = Array.from({ length: CH.clips }, (_, c) => lumTab.subarray(c * CH.frames, (c + 1) * CH.frames).reduce((a, b) => a + b, 0) / CH.frames);
+
+  const L = makeLight(renderer, noiseTex);
+  const lin = (hex: string, k = 1) => {
+    const c = new Color(hex);
+    return new Vector3(c.r * k, c.g * k, c.b * k);
+  };
+  const uScreen = uniform(new Vector4()); // brightness, colour kept, tube, glitch
+  const uCase = uniform(new Vector4()); // case, well glow, sheen, cable
+  const uCable = uniform(new Vector4()); // glint
+  const uHero = uniform(new Vector4(0, 0, 0, 0)); // the set over him: how far on (0 off .. 1 on), -
+  const refresh = () => {
+    L.uA.value.set(look.fog, look.patches, look.wisps, look.groundFog);
+    L.uB.value.set(look.groundY, look.groundH, 0, 0);
+    L.uD.value.set(0, 0, look.wear, 4);
+    L.uBake.value.set(look.screenLight, look.glowLight, look.skyLight, look.woodStop);
+    L.uOct.value.set(look.octA, look.octB, look.reach, 0);
+    L.uSlab.value.set(look.roofTop, 0, 0, 0);
+    L.uWarm.value.copy(lin(look.warm, look.warmK));
+    L.uCold.value.copy(lin(look.cold, look.coldK));
+    L.uAmb.value.copy(lin(look.cold, look.ambient));
+    uFloor.value.set(look.stone, look.wet, look.puddles, look.rough);
+    uFloor2.value.set(look.ripple, look.rings, 0, 0);
+    uScreen.value.set(look.screen, look.screenSat, look.scan, look.glitch);
+    uCase.value.set(look.caseK, look.wellGlow, look.sheen, look.cableK);
+    uCable.value.set(look.cableSheen, 0, 0, 0);
+  };
+
+  // ---- the scene
+  const scene = new Scene();
+  const mirrorScene = new Scene();
+  const rainScene = new Scene();
+  const camera = new PerspectiveCamera(look.fov, width / height, 0.05, FROX.far);
+  const uShaftF = uniform(1);
+  const uFloor = uniform(new Vector4());
+  const uFloor2 = uniform(new Vector4());
+  const uTime = uniform(0);
+  const uPx = uniform(0.001); // how wide a pixel is, at a metre
+
+  // what each set shows: the table (9 stretches each), the set's own numbers (where its stretches start, its light
+  // slot, a seed, on), how bright each frame of each channel is
+  const tableBuf = instancedArray(MAX_TV * CH.segs, "float");
+  const tvBuf = instancedArray(MAX_TV, "vec4");
+  const lumBuf = instancedArray(lumTab, "float");
+  const hash = (v: N, k: number) => fract(sin(dot(v, vec2(12.9898, 78.233)).add(k)).mul(43758.5453));
+  const tvNow = (ti: N) => {
+    const info = tvBuf.element(int(ti)).toVar();
+    const sec = uTime.mul(CH.seg * CH.segs).add(info.x).toVar();
+    const segF = sec.div(CH.seg);
+    const segI = floor(segF);
+    const seg = segI.sub(floor(segI.div(CH.segs)).mul(CH.segs));
+    const into = fract(segF).mul(CH.seg).toVar();
+    const ch = tableBuf.element(int(ti).mul(CH.segs).add(int(seg))).toVar();
+    const frame = min(floor(into.mul(CH.fps)), CH.frames - 1).toVar();
+    // (a burst of snow as it changes channel; not the one over him)
+    const burstLen = fract(info.z.mul(13.7)).mul(0.25).add(0.12);
+    const burst = step(into, burstLen).mul(step(0.5, ti)).mul(step(ch, CH.off - 0.5)).toVar();
+    const lum = mix(lumBuf.element(int(ch).mul(CH.frames).add(int(frame))), float(0.45), burst);
+    // the one over him: off but while uHero is up
+    const hero = step(abs(info.y), 0.5);
+    return { info, sec, into, ch, frame, burst, lum: lum.mul(mix(float(1), uHero.x, hero)), hero };
+  };
+
+  // the light a surface catches as a glint: the screens' light, from the way it mostly comes
+  const sheenAt = (p: N, n: N, v: N, k: number) => {
+    const q = p.add(n.mul(0.25)).sub(vec3(...GMIN)).div(vec3(...GSIZE));
+    const la = texture3D(L.A, q).level(0).toVar();
+    const l = normalize(vec3(la.y, la.z, la.w).add(1e-6));
+    const r = reflect(v, n);
+    const focus = clamp(length(vec3(la.y, la.z, la.w)).div(max(la.x, 1e-5)), 0, 1);
+    return L.uWarm.mul(la.x.mul(pow(max(dot(r, l), 0), k)).mul(focus).mul(0.25));
+  };
+
+  // the cases: plastic and veneer, lit from the baked light; the bevel round the glass lit by the screen
+  const makeCaseMat = (mirror: boolean) => {
+    const flip = vec3(1, mirror ? -1 : 1, 1);
+    const m = new MeshBasicNodeMaterial();
+    m.colorNode = Fn(() => {
+      const p = positionWorld.mul(flip);
+      const n = normalize(normalWorld).mul(flip);
+      const v = normalize(p.sub(cameraPosition.mul(flip)));
+      const alb = attribute("col", "vec3").toVar();
+      const gl = attribute("glow", "vec2");
+      const wearN = texture3D(noiseTex, positionGeometry.mul(1.3)).level(0).r;
+      const a = alb.mul(mix(0.75, 1.15, wearN)).mul(uCase.x);
+      const lit = a.mul(L.surfaceLight(p, n)).div(Math.PI).toVar();
+      lit.addAssign(sheenAt(p, n, v, 24).mul(uCase.z).mul(mix(0.3, 1, wearN)));
+      // the bevel: the screen's own light on it, as bright as the picture now
+      If(gl.x.greaterThan(0.01), () => {
+        const now = tvNow(gl.y);
+        lit.addAssign(L.uWarm.mul(now.lum.mul(gl.x).mul(uCase.y).mul(uScreen.x).mul(0.5)));
+      });
+      return lit;
+    })();
+    m.side = FrontSide;
+    return m;
+  };
+  const caseMat = makeCaseMat(false),
+    caseMatM = makeCaseMat(true);
+
+  // the screens: what the set shows now, through the tube
+  const makeScreenMat = (mirror: boolean) => {
+    const flip = vec3(1, mirror ? -1 : 1, 1);
+    const m = new MeshBasicNodeMaterial();
+    m.colorNode = Fn(() => {
+      const p = positionWorld.mul(flip);
+      const n = normalize(normalWorld).mul(flip);
+      const v = normalize(p.sub(cameraPosition.mul(flip)));
+      const ti = attribute("tv", "float");
+      const now = tvNow(ti);
+      const seed = now.info.z;
+      const q = uv().mul(2).sub(1).toVar();
+      // the one over him, coming on or going off: a dot, a line, the picture opening out of it
+      const on = mix(float(1), uHero.x, now.hero);
+      const sx = smoothstep(0.0, 0.35, on),
+        sy = smoothstep(0.3, 1.0, on);
+      const qq = q.div(vec2(max(sx, 0.003), max(sy, 0.003)));
+      // the glass bows out: the picture curves under it, its corners rounded and dim
+      const bow = float(0.06).mul(uScreen.z);
+      const qb = qq.mul(float(1).add(dot(qq, qq).mul(bow))).toVar();
+      const rr = 0.14;
+      const dbox = length(max(abs(qb).sub(1 - rr), 0)).sub(rr);
+      const mask = float(1).sub(smoothstep(-0.03, 0.0, dbox));
+      const pv = qb.mul(0.5).add(0.5).toVar();
+      // a tracking fault now and then: the lines pulled sideways, a bright band rolling
+      const glitch = step(0.9, hash(vec2(floor(now.sec.mul(2.5)), seed.mul(91)), 3.1)).mul(uScreen.w);
+      const line = floor(pv.y.mul(120));
+      pv.x.addAssign(hash(vec2(line, floor(now.sec.mul(30))), seed.mul(17)).sub(0.5).mul(0.035).mul(glitch));
+      pv.x.addAssign(sin(pv.y.mul(9).add(now.sec.mul(3))).mul(0.006).mul(glitch));
+      // the clip: its frame's tile in the atlas
+      const tile = now.ch.mul(CH.frames).add(now.frame);
+      const col = tile.sub(floor(tile.div(ATLAS.cols)).mul(ATLAS.cols)),
+        row = floor(tile.div(ATLAS.cols));
+      const at = (o: number) =>
+        vec2(
+          col.add(clamp(pv.x.add(o / ATLAS.w), 0.5 / ATLAS.w, 1 - 0.5 / ATLAS.w)).div(ATLAS.cols),
+          float(ATLAS.rows - 1)
+            .sub(row)
+            .add(clamp(pv.y, 0.5 / ATLAS.h, 1 - 0.5 / ATLAS.h))
+            .div(ATLAS.rows),
+        );
+      const lod = clamp(log2(max(max(fwidth(pv.x).mul(ATLAS.w), fwidth(pv.y).mul(ATLAS.h)), 1e-4)), 0, 3);
+      const picture = vec3(texture(atlas, at(0.9)).level(lod).r, texture(atlas, at(0)).level(lod).g, texture(atlas, at(-0.9)).level(lod).b).toVar();
+      // (a little blurred, as a tube is, more than the clip is sharp)
+      picture.assign(mix(picture, texture(atlas, at(0)).level(lod.add(1)).rgb, 0.35));
+      const grey = dot(picture, vec3(0.2126, 0.7152, 0.0722));
+      picture.assign(mix(vec3(grey), picture, uScreen.y));
+      // snow: grains changing thirty times a second, lines of it brighter and darker
+      const tick = floor(now.sec.mul(30));
+      const snowG = hash(floor(pv.mul(vec2(170, 130))).add(vec2(tick.mul(7.3), tick.mul(3.1))), 1.7);
+      const snowL = hash(vec2(floor(pv.y.mul(60)), tick), 5.3);
+      const snow = vec3(pow(snowG, 1.6).mul(mix(0.55, 1.15, snowL)));
+      // no signal: bars of noise drawn out across
+      const brow = floor(pv.y.mul(48).add(hash(vec2(tick, 2), 1).mul(0.0)));
+      const streak = hash(vec2(brow, floor(pv.x.mul(mix(2, 9, hash(vec2(brow, 3), 2))).add(now.sec.mul(6)))), tick.mul(0.013).add(9));
+      const bars = vec3(pow(streak, 2.2).mul(hash(vec2(brow, tick), 4).mul(0.6).add(0.5)));
+      // a blank glow, a little uneven
+      const blank = vec3(mix(0.5, 0.62, pv.y)).mul(float(0.96).add(hash(vec2(tick, seed), 6).mul(0.06)));
+      const ch = now.ch;
+      const show = picture.toVar();
+      If(ch.greaterThan(CH.snow - 0.5), () => {
+        show.assign(snow);
+      });
+      If(ch.greaterThan(CH.bars - 0.5), () => {
+        show.assign(bars);
+      });
+      If(ch.greaterThan(CH.blank - 0.5), () => {
+        show.assign(blank);
+      });
+      If(ch.greaterThan(CH.off - 0.5), () => {
+        show.assign(vec3(0));
+      });
+      show.assign(mix(show, snow, now.burst));
+      // the tube: lines (only where there are fewer of them than pixels, or they shimmer), the grille the same, a
+      // slow brighter band rolling up, the corners dim
+      const fy = fwidth(pv.y).mul(240),
+        fx = fwidth(pv.x).mul(420);
+      const lines = mix(float(1), sin(pv.y.mul(240 * Math.PI)).mul(0.5).add(0.5).mul(0.55).add(0.6), float(1).sub(smoothstep(0.25, 0.6, fy)).mul(min(uScreen.z, 1)));
+      const tri = fract(pv.x.mul(420 / 3));
+      const grille = mix(vec3(1), vec3(step(tri, 0.333), step(0.333, tri).mul(step(tri, 0.666)), step(0.666, tri)).mul(1.8).add(0.25), float(1).sub(smoothstep(0.2, 0.5, fx)).mul(min(uScreen.z, 1)).mul(0.7));
+      const roll = float(1).add(smoothstep(0.75, 1, sin(pv.y.mul(2.2).sub(now.sec.mul(0.9)).add(seed.mul(30))).mul(0.5).add(0.5)).mul(0.12));
+      const vig = float(1).sub(dot(qb, qb).mul(0.18));
+      // phosphor: a little cold
+      const tint = vec3(0.92, 1.0, 1.08);
+      // (coming on: brighter as it is squeezed thin)
+      const squeeze = mix(float(1), min(float(1).div(max(sy.mul(sx), 0.06)).pow(0.6), 5), now.hero);
+      const glowCol = show
+        .mul(lines)
+        .mul(grille)
+        .mul(roll)
+        .mul(vig)
+        .mul(tint)
+        .mul(mask)
+        .mul(uScreen.x)
+        .mul(squeeze)
+        .mul(mix(float(1), T.select(uHero.x.greaterThan(0.001), float(1), float(0)), now.hero));
+      // the glass: dark grey-green, catching the light about and a glint of the brightest way
+      const fres = float(0.04).add(pow(float(1).sub(clamp(dot(n, v.negate()), 0, 1)), 5).mul(0.6));
+      const glass = vec3(0.025, 0.03, 0.03)
+        .mul(L.surfaceLight(p, n))
+        .div(Math.PI)
+        .add(sheenAt(p, n, v, 60).mul(fres.mul(4)));
+      return glass.add(glowCol);
+    })();
+    m.side = FrontSide;
+    return m;
+  };
+  const screenMat = makeScreenMat(false),
+    screenMatM = makeScreenMat(true);
+
+  // the cables: ribbons turned to the eye, never thinner than a pixel; black rubber with a glint along it; the free
+  // ends and the long spans sway a little (whole swings a loop)
+  const makeCableMat = (mirror: boolean) => {
+    const flip = vec3(1, mirror ? -1 : 1, 1);
+    const m = new MeshBasicNodeMaterial();
+    m.positionNode = Fn(() => {
+      const cab = attribute("cab", "vec4"); // side, radius, sway, phase
+      const cs = attribute("cs", "vec2"); // along (0..1), free at the end
+      const tg = attribute("tan", "vec3");
+      const along = cs.x;
+      const prof = mix(along.mul(float(1).sub(along)).mul(4), pow(along, 1.5), cs.y);
+      const ph = cab.w.mul(Math.PI * 2);
+      const sw = vec3(sin(uTime.mul(Math.PI * 2 * 9).add(ph)), 0, cos(uTime.mul(Math.PI * 2 * 6).add(ph.mul(1.7)))).mul(cab.z.mul(prof));
+      const p = positionGeometry.add(sw.mul(smoothstep(0.02, 0.3, positionGeometry.y))).toVar();
+      const pw = modelWorldMatrix.mul(vec4(p, 1)).xyz;
+      const tw = normalize(tg.mul(flip));
+      const toE = cameraPosition.sub(pw);
+      const side = normalize(cross(tw, toE));
+      const wide = max(cab.y.mul(2), length(toE).mul(uPx));
+      return p.add(side.mul(flip).mul(cab.x.mul(wide).mul(0.5)));
+    })();
+    m.colorNode = Fn(() => {
+      const cab = attribute("cab", "vec4");
+      const tw = normalize(attribute("tan", "vec3"));
+      const p = positionWorld.mul(flip);
+      const ce = cameraPosition.mul(flip);
+      const toE = ce.sub(p);
+      const side = normalize(cross(tw, toE));
+      const eyeN = normalize(toE.sub(tw.mul(dot(toE, tw))));
+      const a = clamp(cab.x, -1, 1);
+      const n = side.mul(a).add(eyeN.mul(sqrt(max(float(1).sub(a.mul(a)), 0)))).toVar();
+      const v = normalize(p.sub(ce));
+      const lit = vec3(0.05).mul(uCase.w).mul(L.surfaceLight(p, n)).div(Math.PI);
+      return lit.add(sheenAt(p, n, v, 16).mul(uCable.x));
+    })();
+    m.side = DoubleSide;
+    return m;
+  };
+  const cableMat = makeCableMat(false),
+    cableMatM = makeCableMat(true);
+
+  // the floor: as on the door page (dark flags, water in the joints and puddles)
+  const solidNode = texture3D(new Data3DTexture(new Uint8Array(1), 1, 1, 1));
+  const floorParts = Fn(() => {
+    const p = positionWorld;
+    const row0 = floor(p.z.div(1.2));
+    const row = row0.sub(floor(row0.div(40)).mul(40));
+    const shift = fract(sin(row.mul(12.9898)).mul(43758.5));
+    const wid = mix(0.6, 0.9, fract(sin(row.mul(78.233)).mul(12543.1)));
+    const col = floor(p.x.div(wid).add(shift));
+    const fx = fract(p.x.div(wid).add(shift)).mul(wid),
+      fz = fract(p.z.div(1.2)).mul(1.2);
+    const jd = min(min(fx, wid.sub(fx)), min(fz, float(1.2).sub(fz)));
+    const joint = float(1).sub(smoothstep(0.004, 0.018, jd));
+    const slab = fract(sin(row.mul(31.7).add(col.mul(57.1))).mul(9871.3));
+    const q = vec3(p.x, 0.37, p.z);
+    const grain = texture3D(noiseTex, q.div(1.5)).level(0).r;
+    const low = texture3D(noiseTex, q.div(12))
+      .level(0)
+      .r.mul(0.7)
+      .add(texture3D(noiseTex, q.div(4)).level(0).a.mul(0.3));
+    const puddle = smoothstep(float(0.74).sub(uFloor.z.mul(0.3)), float(0.77).sub(uFloor.z.mul(0.3)), low)
+      .max(joint.mul(0.85))
+      .mul(min(uFloor.y, 1));
+    return vec4(slab, grain, puddle, joint);
+  });
+  const floorMat = new MeshBasicNodeMaterial();
+  floorMat.colorNode = Fn(() => {
+    const p = positionWorld;
+    const f = floorParts().toVar();
+    const alb = vec3(0.9, 0.95, 1.0)
+      .mul(uFloor.x)
+      .mul(mix(0.7, 1.25, f.x))
+      .mul(mix(0.75, 1.15, f.y))
+      .toVar();
+    alb.mulAssign(mix(1, 0.6, min(uFloor.y, 1)).mul(mix(1, 0.55, f.z)));
+    const sw = vec3(p.x, 0, p.z)
+      .sub(vec3(...GMIN))
+      .div(vec3(...GSIZE));
+    const wood = solidNode
+      .sample(sw.add(vec3(0, 0.22 / GSIZE[1], 0)))
+      .level(0)
+      .r.mul(0.6)
+      .add(
+        solidNode
+          .sample(sw.add(vec3(0, 0.5 / GSIZE[1], 0)))
+          .level(0)
+          .r.mul(0.4),
+      );
+    const ao = float(1).sub(clamp(wood.mul(1.4), 0, 0.85));
+    const pb = vec3(p.x, 0.02, p.z);
+    const pool = float(0).toVar();
+    L.beamsAt(pb, L.cloud(pb.add(vec3(0, 0.3, 0)), false), (amt: N, dir: N) => {
+      pool.addAssign(amt.mul(max(dir.y.negate(), 0)));
+    });
+    return alb.mul(L.floorLight(p).add(L.uWarm.mul(pool.mul(uShaftF)))).mul(ao).div(Math.PI);
+  })();
+  floorMat.mrtNode = mrt({
+    refl: Fn(() => {
+      const p = positionWorld;
+      const f = floorParts().toVar();
+      const toEye = cameraPosition.sub(p);
+      const c = clamp(toEye.y.div(length(toEye)), 0, 1);
+      const fres = float(0.02).add(pow(float(1).sub(c), 5).mul(0.98));
+      const wetK = min(uFloor.y, 1.5);
+      const amount = fres.mul(mix(0.5, 1, f.z)).mul(wetK);
+      const q = vec3(p.x, 0.81, p.z).add(vec3(uTime.mul(4), 0, uTime.mul(-4)));
+      const w1 = texture3D(noiseTex, q.div(4)).level(0),
+        w2 = texture3D(
+          noiseTex,
+          vec3(p.x, 0.81, p.z)
+            .add(vec3(uTime.mul(-3.6), 0, uTime.mul(-2.4)))
+            .div(1.2)
+            .add(0.5),
+        ).level(0);
+      const nudge = vec2(w1.r.sub(0.5).add(w2.g.sub(0.5).mul(0.6)), w1.a.sub(0.5).add(w2.r.sub(0.5).mul(0.6)))
+        .mul(uFloor2.x)
+        .mul(mix(0.4, 1, f.z))
+        .div(length(toEye).add(2));
+      const ring = (off: number, salt: number) => {
+        const g = vec2(p.x, p.z).add(off).div(0.4);
+        const cell = floor(g);
+        const cz = cell.y.sub(floor(cell.y.div(120)).mul(120));
+        const h = (k: number) =>
+          fract(
+            sin(
+              cell.x
+                .mul(127.1 + k)
+                .add(cz.mul(311.7 + 3 * k))
+                .add(salt),
+            ).mul(43758.5453),
+          );
+        const at = fract(g)
+          .sub(0.5)
+          .sub(vec2(h(1), h(2)).sub(0.5).mul(0.45));
+        const d = length(at).mul(0.4);
+        const age = fract(h(3).add(uTime.mul(30)));
+        const r = age.mul(0.15);
+        const prof = sin(d.sub(r).mul(90))
+          .mul(exp(d.sub(r).div(0.018).pow(2).negate()))
+          .mul(float(1).sub(age).pow(2))
+          .mul(step(h(4), 0.75));
+        return at.div(max(length(at), 1e-4)).mul(prof);
+      };
+      const rings = ring(0, 0.0).add(ring(0.2, 17.3)).mul(uFloor2.y).mul(f.z).mul(0.06).div(length(toEye).mul(0.15).add(0.4));
+      return vec4(amount, uFloor.w.mul(float(1).sub(f.z)), nudge.add(rings));
+    })(),
+  });
+  const floorMesh = new Mesh(new PlaneGeometry(240, 240).rotateX(-Math.PI / 2), floorMat);
+  floorMesh.frustumCulled = false;
+
+  type Placed = { meshes: Mesh[]; built: TvBuilt };
+  let placed: Placed | null = null;
+  let solidTex: Data3DTexture | null = null;
+  const place = () => {
+    placed?.meshes.forEach((m) => (m.parent?.remove(m), m.geometry.dispose()));
+    const built = buildTv(look.seed, {
+      tvs: Math.min(look.tvs, MAX_TV - 1),
+      onShare: look.onShare,
+      spread: look.spread,
+      high: look.high,
+      grounded: look.grounded,
+      dyns: look.dyns,
+      shaftShare: look.shaftShare,
+      clipMean,
+      hero: { z: STAND_Z, clip: look.heroClip },
+    });
+    // what they show
+    {
+      const tb = tableBuf.value.array as Float32Array;
+      tb.fill(CH.off);
+      tb.set(built.table);
+      tableBuf.value.needsUpdate = true;
+      const fb = tvBuf.value.array as Float32Array;
+      fb.fill(0);
+      fb.set(built.tvFloat);
+      tvBuf.value.needsUpdate = true;
+    }
+    const meshes: Mesh[] = [];
+    const caseGeos = built.chunks.map((c) => {
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(new Float32Array(c.pos), 3));
+      g.setAttribute("normal", new BufferAttribute(new Float32Array(c.nrm), 3));
+      g.setAttribute("col", new BufferAttribute(new Float32Array(c.col), 3));
+      g.setAttribute("glow", new BufferAttribute(new Float32Array(c.glow), 2));
+      g.computeBoundingSphere();
+      return g;
+    });
+    const sg = new BufferGeometry();
+    sg.setAttribute("position", new BufferAttribute(new Float32Array(built.screens.pos), 3));
+    sg.setAttribute("normal", new BufferAttribute(new Float32Array(built.screens.nrm), 3));
+    sg.setAttribute("uv", new BufferAttribute(new Float32Array(built.screens.uv), 2));
+    sg.setAttribute("tv", new BufferAttribute(new Float32Array(built.screens.tv), 1));
+    sg.computeBoundingSphere();
+    // the cables as ribbons, in chunks along z by where each starts
+    const CHK = 6;
+    const parts = Array.from({ length: CHK }, () => ({ pos: [] as number[], tan: [] as number[], cab: [] as number[], cs: [] as number[], idx: [] as number[] }));
+    for (const c of built.cables) {
+      const z0 = ((c.pts[0][2] % PERIOD) + PERIOD) % PERIOD;
+      const P = parts[Math.min(CHK - 1, Math.floor((z0 / PERIOD) * CHK))];
+      const n = c.pts.length;
+      const base = P.pos.length / 3;
+      for (let i = 0; i < n; i++) {
+        const a = c.pts[Math.max(0, i - 1)],
+          b = c.pts[Math.min(n - 1, i + 1)];
+        const t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const l = Math.hypot(t[0], t[1], t[2]) || 1;
+        for (const sd of [-1, 1]) {
+          P.pos.push(...c.pts[i]);
+          P.tan.push(t[0] / l, t[1] / l, t[2] / l);
+          P.cab.push(sd, c.r, c.sway, c.phase);
+          P.cs.push(i / (n - 1), c.hang);
+        }
+        if (i < n - 1) {
+          const k = base + i * 2;
+          P.idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+        }
+      }
+    }
+    const cableGeos = parts
+      .filter((P) => P.idx.length)
+      .map((P) => {
+        const g = new BufferGeometry();
+        g.setAttribute("position", new BufferAttribute(new Float32Array(P.pos), 3));
+        g.setAttribute("tan", new BufferAttribute(new Float32Array(P.tan), 3));
+        g.setAttribute("cab", new BufferAttribute(new Float32Array(P.cab), 4));
+        g.setAttribute("cs", new BufferAttribute(new Float32Array(P.cs), 2));
+        g.setIndex(new BufferAttribute(P.pos.length / 3 > 65535 ? new Uint32Array(P.idx) : new Uint16Array(P.idx), 1));
+        g.computeBoundingSphere();
+        if (g.boundingSphere) g.boundingSphere.radius += 0.5;
+        return g;
+      });
+    const add = (g: BufferGeometry, mat: MeshBasicNodeMaterial, k: number, mirror: boolean) => {
+      const m = new Mesh(g, mat);
+      m.position.z = k * PERIOD;
+      if (mirror) m.scale.y = -1;
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
+      (mirror ? mirrorScene : scene).add(m);
+      meshes.push(m);
+    };
+    for (const k of [-1, 0, 1, 2])
+      for (const mirror of [false, true]) {
+        for (const g of caseGeos) add(g, mirror ? caseMatM : caseMat, k, mirror);
+        add(sg, mirror ? screenMatM : screenMat, k, mirror);
+        for (const g of cableGeos) add(g, mirror ? cableMatM : cableMat, k, mirror);
+      }
+    solidTex?.dispose();
+    solidTex = new Data3DTexture(built.solid, SDIMS[0], SDIMS[1], SDIMS[2]);
+    solidTex.format = RedFormat;
+    solidTex.type = UnsignedByteType;
+    solidTex.wrapS = solidTex.wrapT = ClampToEdgeWrapping;
+    solidTex.wrapR = RepeatWrapping;
+    solidTex.minFilter = solidTex.magFilter = LinearFilter;
+    solidTex.unpackAlignment = 1;
+    solidTex.needsUpdate = true;
+    solidNode.value = solidTex;
+    L.setDynIdx(built.dynIdx, DDIMS);
+    L.setBeams(built.beams, built.beamList);
+    placed = { meshes, built };
+  };
+
+  const state = { off: {} as Record<string, boolean>, hold: -1, frame: 0, pause: false, ready: false, busy: true, bakeMs: 0, placeMs: 0, counts: {} as Record<string, number> };
+  const relight = async () => {
+    const t = performance.now();
+    const b = placed!.built;
+    await L.bake(b.lights, b.nLights, solidTex!, (f) => say(`lighting ${Math.round(f * 100)}%`));
+    state.bakeMs = performance.now() - t;
+  };
+
+  // ---- the picture
+  scene.add(floorMesh);
+  const scenePass = TSL.pass(scene, camera);
+  scenePass.setMRT(mrt({ output, refl: vec4(0) }));
+  const col = scenePass.getTextureNode("output");
+  const reflInfo = scenePass.getTextureNode("refl");
+  const viewZ = scenePass.getViewZNode();
+  const sceneDepth = scenePass.getTextureNode("depth");
+  const uBg = uniform(new Vector3());
+  const mirrorPass = TSL.pass(mirrorScene, camera);
+  mirrorPass.setResolutionScale(0.5);
+  const mCol = mirrorPass.getTextureNode("output");
+  const mViewZ = mirrorPass.getViewZNode();
+  const reflected = convertToTexture(
+    Fn(() => {
+      const z = mViewZ.negate().max(FROX.near);
+      const f = L.fogAt(screenUV, z, true).toVar();
+      const surface = mix(mCol.rgb, uBg, step(FROX.far * 0.98, z));
+      return vec4(surface.mul(f.a).add(f.rgb), 1);
+    })(),
+  );
+  const uStreak = uniform(new Vector2(0.25, 2.2));
+  const uDbg = uniform(0);
+  const blurred = gaussianBlur(reflected, uStreak, 6, { resolutionScale: 0.5 });
+  const fogged = Fn(() => {
+    const z = viewZ.negate().max(FROX.near);
+    const f = L.fogAt(screenUV, z).toVar();
+    const isBg = step(FROX.far * 0.98, z);
+    const r = reflInfo.sample(screenUV).toVar();
+    const at = screenUV.add(r.zw.mul(0.3));
+    const mirrored = mix(reflected.sample(at).rgb, blurred.getTextureNode().sample(at).rgb, clamp(r.y, 0, 1));
+    const surface = mix(col.rgb, uBg, isBg).add(mirrored.mul(r.x));
+    const out = vec4(surface.mul(f.a).add(f.rgb), 1).toVar();
+    T.If(uDbg.equal(1), () => {
+      out.assign(vec4(r.x, r.y, r.z.mul(20).add(0.5), 1));
+    });
+    T.If(uDbg.equal(3), () => {
+      out.assign(vec4(col.rgb.mul(8), 1));
+    });
+    return out;
+  })();
+  const rainPass = TSL.pass(rainScene, camera);
+  const rainCol = rainPass.getTextureNode("output");
+  const withRain = Fn(() => vec4(fogged.rgb.add(rainCol.rgb), 1))();
+  const glowN = bloom(withRain, look.bloom, look.bloomR, look.bloomThr);
+  const pipe = new RenderPipeline(renderer);
+  const uGrade = uniform(new Vector4(1, 0, 0, 0)); // exposure, time, mono, grain
+  const uContrast = uniform(1);
+  pipe.outputNode = Fn(() => {
+    const c = withRain.rgb.add(glowN.rgb).toVar();
+    const q = screenUV.sub(0.5);
+    c.mulAssign(float(1).sub(dot(q, q).mul(0.8)));
+    // toward grey, as the old pictures are; a film's grain over it, changing every frame of the loop
+    const g = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c.assign(mix(c, vec3(g).mul(vec3(0.94, 0.98, 1.06)), uGrade.z));
+    c.assign(pow(max(c, 0).div(0.18), vec3(uContrast)).mul(0.18));
+    const px = floor(screenUV.mul(vec2(1600, 1000)));
+    const gr = fract(sin(dot(px, vec2(12.9898, 78.233)).add(floor(uGrade.y.mul(2160)).mul(0.731))).mul(43758.5453)).sub(0.5);
+    c.mulAssign(float(1).add(gr.mul(uGrade.w).mul(2)));
+    return vec4(c.mul(uGrade.x), 1);
+  })();
+
+  // ---- the panel
+  let again = 0;
+  const rebuild = (what: "all" | "light") => {
+    state.busy = true;
+    clearTimeout(again);
+    again = window.setTimeout(async () => {
+      if (what === "all") place();
+      await relight();
+      state.counts = placed!.built.counts;
+      state.busy = false;
+    }, 200);
+  };
+  const gui = new GUI({ title: "portal: tv" });
+  gui.close();
+  for (const k of Object.keys(look) as LookKey[]) {
+    const changed = () => (refresh(), STRUCTURE.includes(k) ? rebuild("all") : RELIGHT.includes(k) ? rebuild("light") : 0);
+    if (typeof look[k] === "string") gui.addColor(look, k).onChange(changed);
+    else if (ranges[k]) gui.add(look as unknown as Record<string, number>, k, ...(ranges[k] as [number, number, number])).onChange(changed);
+  }
+  const stats = new Stats();
+  stats.dom.style.cssText = "position:fixed;top:0;left:0";
+  if (!query.has("clean")) canvas.after(stats.dom);
+  else gui.hide();
+
+  refresh();
+  say("placing");
+  const tp = performance.now();
+  place();
+  state.placeMs = performance.now() - tp;
+  await relight();
+  state.counts = placed!.built.counts;
+  state.busy = false;
+  state.ready = true;
+  note?.remove();
+  console.log(`portal tv: ${JSON.stringify(state.counts)}, place ${state.placeMs.toFixed(0)} ms, bake ${state.bakeMs.toFixed(0)} ms`);
+
+  // ---- the set over him: off till he looks up, a dot and a line opening into the picture; off again once we are
+  // well past (the tube's line folding back into a dot)
+  const sm = (a: number, b: number, x: number) => {
+    const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const heroOn = (t: number) => {
+    const tw = ((t % 1) + 1) % 1;
+    const up = STOP.still + 0.006;
+    return sm(up, up + 0.012, tw) * (1 - sm(0.8, 0.808, tw));
+  };
+  // ---- the sets whose light follows their picture: how bright each is now, as the screen will show it
+  const fract1 = (x: number) => x - Math.floor(x);
+  const dynAt = (t: number) => {
+    const b = placed!.built;
+    const hon = heroOn(t);
+    uHero.value.set(hon, 0, 0, 0);
+    for (const d of b.dyns) {
+      const tv = b.tvs[d.tv];
+      const { ch, frame, into } = tvContent(b.table, tv.offset, d.tv, t);
+      const burstLen = fract1(Math.fround(tv.seed) * 13.7) * 0.25 + 0.12;
+      const burst = d.tv > 0 && ch !== CH.off && into < burstLen;
+      let lum = burst ? 0.45 : lumTab[ch * CH.frames + frame];
+      if (d.tv === 0) lum *= hon;
+      L.uDynC.array[d.id].set(d.centre[0], d.centre[1], d.centre[2], 0);
+      L.uDynO.array[d.id].set(lum, 0, 0, 0);
+    }
+  };
+
+  // ---- him
+  say("waking him");
+  const walker = await loadWalker();
+  const uHim = uniform(0.5);
+  const himMats = new Map<string, MeshBasicNodeMaterial>();
+  const himMat = (src: { map?: Texture | null; color?: Color }, mirror: boolean) => {
+    const key = `${src.map?.uuid ?? "none"}${mirror}`;
+    if (himMats.has(key)) return himMats.get(key)!;
+    const flip = vec3(1, mirror ? -1 : 1, 1);
+    const m = new MeshBasicNodeMaterial();
+    m.colorNode = Fn(() => {
+      const p = positionWorld.mul(flip);
+      const n = normalize(normalWorld).mul(flip);
+      const tex = src.map ? texture(src.map, uv()).rgb : vec3(src.color?.r ?? 0.5, src.color?.g ?? 0.5, src.color?.b ?? 0.5);
+      const grey = dot(tex, vec3(0.3, 0.5, 0.2));
+      const alb = mix(vec3(grey), tex, 0.6).mul(uHim);
+      const lit = float(0).toVar();
+      L.beamsAt(p, L.cloud(p, false), (amt: N, dir: N) => {
+        lit.addAssign(amt.mul(max(dot(n, dir).negate(), 0)));
+      });
+      return alb.mul(L.surfaceLight(p, n).add(L.uWarm.mul(lit.mul(uShaftF)))).div(Math.PI);
+    })();
+    himMats.set(key, m);
+    return m;
+  };
+  walker.root.traverse((o) => {
+    const m = o as Mesh;
+    if (m.isMesh) m.material = himMat(m.material as unknown as { map?: Texture; color?: Color }, false);
+  });
+  walker.root.traverse((o) => (o as SkinnedMesh).isSkinnedMesh && (o as SkinnedMesh).skeleton.pose());
+  const himBones: Object3D[] = [];
+  walker.model.traverse((o) => (o as Bone).isBone && himBones.push(o));
+  const restQ = himBones.map((b) => b.quaternion.clone());
+  {
+    const ft = walker.feet;
+    let best = 0,
+      bd = 1e9;
+    for (let i = 0; i < walker.N; i++) {
+      const d = Math.abs(ft[0].z[i] - ft[1].z[i]);
+      if (d < bd) ((bd = d), (best = i));
+    }
+    walker.pose(best / walker.N, 0);
+    himBones.forEach((b, i) => {
+      if (/shoulder|arm|hand/i.test(b.name)) restQ[i] = b.quaternion.clone();
+    });
+  }
+  scene.add(walker.root);
+  const mirrorHim = new Group();
+  mirrorHim.scale.y = -1;
+  const himM = cloneRig(walker.root);
+  himM.traverse((o) => {
+    const m = o as Mesh;
+    if (m.isMesh) {
+      const src = walker.root.getObjectByName(m.name) as Mesh | undefined;
+      m.material = himMat(((src?.material ?? m.material) as unknown as { map?: Texture; color?: Color }) ?? {}, true);
+    }
+  });
+  mirrorHim.add(himM);
+  mirrorScene.add(mirrorHim);
+  const himAll: Object3D[] = [],
+    himAllM: Object3D[] = [];
+  walker.root.traverse((o) => himAll.push(o));
+  himM.traverse((o) => himAllM.push(o));
+  const cycles = Math.round(PERIOD / walker.stride);
+  const _f = new Vector3(),
+    _d = new Vector3(),
+    _h = new Vector3(),
+    _q = new Quaternion();
+  const heroTv = () => new Vector3(...placed!.built.tvs[0].c);
+  const himAt = (t: number) => {
+    const fg = figure(t);
+    const x = pathX(fg.z);
+    const yaw = Math.atan2(pathX(fg.z + 0.5) - pathX(fg.z - 0.5), 1);
+    walker.root.position.set(x, 0, fg.z);
+    walker.root.rotation.set(0, yaw, 0);
+    walker.root.updateMatrixWorld(true);
+    walker.pose(((walked(t) / PERIOD) * cycles) % 1, 1 - fg.still);
+    if (fg.still > 0)
+      himBones.forEach((b, i) => {
+        b.quaternion.slerp(restQ[i], fg.still);
+      });
+    walker.root.updateMatrixWorld(true);
+    if (fg.up > 0) {
+      const head = walker.bones.get("head");
+      if (head) {
+        _f.set(Math.sin(yaw), 0, Math.cos(yaw));
+        head.getWorldPosition(_h);
+        _d.copy(heroTv()).sub(_h).normalize();
+        const full = new Quaternion().setFromUnitVectors(_f, _d);
+        for (const [name, share] of [
+          ["spine2", 0.15],
+          ["neck", 0.3],
+          ["head", 0.45],
+        ] as const) {
+          const b = walker.bones.get(name);
+          if (b) turnWorld(b, _q.identity().slerp(full, share * fg.up));
+        }
+      }
+    }
+    for (let i = 0; i < himAll.length; i++) {
+      himAllM[i].position.copy(himAll[i].position);
+      himAllM[i].quaternion.copy(himAll[i].quaternion);
+      himAllM[i].scale.copy(himAll[i].scale);
+    }
+    mirrorHim.updateMatrixWorld(true);
+  };
+
+  // ---- the drizzle (as on the door page)
+  const MAX_DROPS = 40000;
+  const rainGeo = new BufferGeometry();
+  {
+    const corner = new Float32Array(MAX_DROPS * 12),
+      seedA = new Float32Array(MAX_DROPS * 24),
+      pos = new Float32Array(MAX_DROPS * 18);
+    let r = 12345;
+    const rr = () => ((r = (Math.imul(r, 1664525) + 1013904223) >>> 0), r / 4294967296);
+    const cs = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
+    for (let i = 0; i < MAX_DROPS; i++) {
+      const sd = [rr(), rr(), rr(), rr()];
+      for (let v = 0; v < 6; v++) {
+        corner.set([cs[v * 2], cs[v * 2 + 1]], (i * 6 + v) * 2);
+        seedA.set(sd, (i * 6 + v) * 4);
+      }
+    }
+    rainGeo.setAttribute("position", new BufferAttribute(pos, 3));
+    rainGeo.setAttribute("corner", new BufferAttribute(corner, 2));
+    rainGeo.setAttribute("seed", new BufferAttribute(seedA, 4));
+  }
+  const uRain = uniform(new Vector4());
+  const uEyeR = uniform(new Vector3());
+  const AXIS = new Vector3(0.06, 1, 0).normalize();
+  const hgN = (c: N, g: number) => float((1 - g * g) / (4 * Math.PI)).div(pow(float(1 + g * g).sub(c.mul(2 * g)), 1.5));
+  const rainMat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending });
+  rainMat.positionNode = Fn(() => {
+    const sd = attribute("seed", "vec4");
+    const c = attribute("corner", "vec2");
+    const B = 24;
+    const x0 = uEyeR.x.add(
+      fract(sd.x.sub(uEyeR.x.div(B)).add(0.5))
+        .sub(0.5)
+        .mul(B),
+    );
+    const z0 = uEyeR.z.add(
+      fract(sd.z.sub(uEyeR.z.div(B)).add(0.5))
+        .sub(0.5)
+        .mul(B),
+    );
+    const y = float(16).mul(float(1).sub(fract(sd.y.add(uTime.mul(6)))));
+    const p = vec3(x0.add(y.mul(0.06)), y, z0).toVar();
+    const ax = vec3(AXIS.x, AXIS.y, AXIS.z);
+    const toEye = cameraPosition.sub(p);
+    const side = normalize(cross(ax, toEye));
+    const wid = max(0.0025, length(toEye).mul(0.0009));
+    return p.add(ax.mul(c.y.sub(0.5).mul(mix(0.07, 0.13, sd.w)))).add(side.mul(c.x.sub(0.5).mul(wid)));
+  })();
+  rainMat.colorNode = Fn(() => {
+    const c = attribute("corner", "vec2");
+    const p = positionWorld;
+    const toP = p.sub(cameraPosition);
+    const dist = length(toP);
+    const vd = toP.div(dist);
+    const q = p.sub(vec3(...GMIN)).div(vec3(...GSIZE));
+    const la = texture3D(L.A, q).level(0).toVar();
+    const lb = texture3D(L.B, q).level(0).toVar();
+    const ds = L.dynAt(p);
+    const wv = normalize(vec3(la.y, la.z, la.w).add(1e-6)),
+      cv = normalize(vec3(lb.y, lb.z, lb.w).add(1e-6));
+    const warm = la.x.mul(hgN(dot(wv, vd), 0.7)).add(ds.reduce((acc: N, d: N) => acc.add(d.W.mul(hgN(dot(d.l, vd), 0.7))), float(0)));
+    const cold = lb.x.mul(hgN(dot(cv, vd), 0.5));
+    const shaft = float(0).toVar();
+    L.beamsAt(p, L.cloud(p, false), (amt: N, dir: N) => {
+      shaft.addAssign(amt.mul(hgN(dot(dir, vd), 0.75)));
+    });
+    const lit = L.uWarm.mul(warm.mul(L.uShaft.w).add(shaft.mul(uRain.y))).add(L.uCold.mul(cold));
+    const across = float(1).sub(abs(c.x.mul(2).sub(1)));
+    const along = sin(c.y.mul(Math.PI));
+    const dxz = length(vec2(toP.x, toP.z));
+    const fade = float(1)
+      .sub(smoothstep(8.5, 11.8, dxz))
+      .mul(smoothstep(0.3, 1.0, dist));
+    const z = positionView.z.negate();
+    const sz = perspectiveDepthToViewZ(sceneDepth.sample(screenUV).r, cameraNear, cameraFar).negate();
+    If(z.greaterThan(sz), () => {
+      Discard();
+    });
+    const tr = L.fogAt(screenUV, z).a;
+    const wid = max(0.0025, dist.mul(0.0009));
+    return vec4(lit.mul(uRain.x).mul(across).mul(along).mul(fade).mul(tr).mul(float(0.0025).div(wid)).mul(2.4), 1);
+  })();
+  const rain = new Mesh(rainGeo, rainMat);
+  rain.frustumCulled = false;
+  rainScene.add(rain);
+
+  // ---- the walk
+  const TAU = Math.PI * 2;
+  const eye = new Vector3(),
+    to = new Vector3();
+  const frame = (t: number) => {
+    const z = t * PERIOD;
+    eye.set(pathX(z) + 0.012 * Math.sin(TAU * 20 * t), EYE_H + 0.02 * Math.sin(TAU * 40 * t), z);
+    const ahead = z + 6;
+    const lookUp = look.pitch + 0.06 * Math.sin(TAU * t + 0.4) + 0.04 * Math.sin(2 * TAU * t + 2.0);
+    to.set(pathX(ahead) + 0.9 * Math.sin(TAU * t + 0.9) + 0.4 * Math.sin(3 * TAU * t), EYE_H + 6 * Math.tan(lookUp), ahead);
+    camera.position.copy(eye);
+    camera.lookAt(to);
+    camera.fov = look.fov;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const e = camera.matrixWorld.elements;
+    const tanY = Math.tan((look.fov * Math.PI) / 360),
+      tanX = tanY * camera.aspect;
+    L.uEye.value.copy(eye);
+    L.uRt.value.set(e[0] * tanX, e[1] * tanX, e[2] * tanX);
+    L.uUp.value.set(e[4] * tanY, e[5] * tanY, e[6] * tanY);
+    L.uFw.value.set(-e[8], -e[9], -e[10]);
+    L.uWind.value.set(4 * t, -4 * t, 4 * t);
+    L.uLook.value.set(look.albedo, look.warmDeep, look.jitter, look.selfShade);
+    L.uShaftE.value.set(look.shaftNear, Math.max(look.shaftFar, look.shaftNear + 0.1), 0, 0);
+    L.uShaft.value.set(look.shafts * look.screenLight * 2, look.shaftReach, look.shaftFog, look.haze);
+    L.uShade.value.set(0.2 * look.shadeUp, look.shadeUp, 0.3 * look.shadeUp, look.shadeK);
+    uBg.value.copy(lin(look.cold, 0.04));
+    uGrade.value.set(look.exposure, t, look.mono, look.grain);
+    uContrast.value = look.contrast;
+    glowN.strength.value = look.bloom;
+    glowN.radius.value = look.bloomR;
+    glowN.threshold.value = look.bloomThr;
+    uTime.value = t;
+    uDbg.value = look.debug;
+    uPx.value = ((2 * tanY) / (height * pixelRatio)) * look.cablePx;
+    uStreak.value.set(0.25 * look.streak * 0.3, look.streak);
+    floorMesh.position.set(eye.x, 0, eye.z);
+    floorMesh.updateMatrixWorld();
+    dynAt(t);
+    himAt(t);
+    uHim.value = look.him;
+    uEyeR.value.copy(eye);
+    uRain.value.set(look.drizzle, look.drizzleShaft, 0, 0);
+    uShaftF.value = look.shaftFloor;
+    rainGeo.setDrawRange(0, Math.min(MAX_DROPS, Math.round(look.drops)) * 6);
+    rain.visible = !state.off.rain;
+    for (const m of placed!.meshes) {
+      const mat = m.material;
+      m.visible = !((state.off.cases && (mat === caseMat || mat === caseMatM)) || (state.off.screens && (mat === screenMat || mat === screenMatM)) || (state.off.cables && (mat === cableMat || mat === cableMatM)));
+    }
+    mirrorScene.visible = !state.off.mscene;
+    walker.root.visible = mirrorHim.visible = !state.off.him;
+    if (!state.off.frox) (!state.off.shaft && renderer.compute(L.shaftK), renderer.compute(L.froxK));
+    if (!state.off.mirror) (!state.off.shaft && renderer.compute(L.shaftM), renderer.compute(L.froxM));
+    if (!state.off.pipe) pipe.render();
+    state.frame++;
+  };
+  wrap.render = ({ playhead }) => {
+    if (state.pause) return;
+    frame(state.hold >= 0 ? state.hold : playhead);
+    stats.update();
+  };
+  const time = async (t: number, n = 30) => {
+    state.pause = true;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const dev = (renderer.backend as any).device;
+    await dev.queue.onSubmittedWorkDone();
+    frame(t);
+    await dev.queue.onSubmittedWorkDone();
+    const t1 = performance.now();
+    for (let i = 0; i < n; i++) {
+      frame(t);
+      await dev.queue.onSubmittedWorkDone();
+    }
+    state.pause = false;
+    return (performance.now() - t1) / n;
+  };
+  Object.assign(window, { __portal: { look, state, refresh, rebuild, renderer, time, seconds: settings.duration / 1000 } });
+  wrap.resize = ({ width: w, height: h }) => {
+    width = w;
+    height = h;
+    renderer.setSize(w, h, false);
+  };
+  wrap.unload = () => {
+    gui.destroy();
+    stats.dom.remove();
+    renderer.dispose();
+  };
+};
+
+const settings = {
+  mode: "webgpu",
+  pixelRatio: Math.min(window.devicePixelRatio, 2),
+  animate: true,
+  duration: 36_000,
+  exportFps: 60,
+  framesFormat: ["webm"],
+} satisfies SketchSettings;
+
+ssam(sketch, settings);
