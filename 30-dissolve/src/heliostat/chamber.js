@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { ext } from './build.js'
 
 const TAU = Math.PI * 2
 const V = T.Vector3
@@ -139,7 +140,7 @@ function stencil(w, h, draw, rng, wear = 0.16) {
 function finishSet() {
   const loader = new T.TextureLoader()
   const load = (suffix) => {
-    const map = loader.load((import.meta.env?.BASE_URL || './') + 'surfaces/enamel' + suffix + '.jpg')
+    const map = loader.load((import.meta.env?.BASE_URL || './') + 'surfaces/enamel' + suffix + ext(suffix))
     map.wrapS = map.wrapT = T.RepeatWrapping
     map.anisotropy = 4
     return map

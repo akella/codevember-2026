@@ -24,10 +24,13 @@ export function canvasMap(w, h, draw) {
   tex.anisotropy = 8
   return tex
 }
+// Colour and roughness are WebP (roughness at 1024, as grey); normal maps stay full-chroma JPEG, since
+// lossy WebP halves colour resolution, and a normal map's direction is its colour.
+export const ext = (suffix) => (suffix === '-n' ? '.jpg' : '.webp')
 export function surface(name, color = 0xffffff, rough = 1, metal = 0) {
   const loader = new T.TextureLoader()
   function image(suffix) {
-    const t = loader.load((import.meta.env?.BASE_URL || './') + 'surfaces/' + name + suffix + '.jpg')
+    const t = loader.load((import.meta.env?.BASE_URL || './') + 'surfaces/' + name + suffix + ext(suffix))
     t.wrapS = t.wrapT = T.RepeatWrapping
     t.anisotropy = suffix === '' ? 8 : 4
     if (!suffix) t.colorSpace = T.SRGBColorSpace
