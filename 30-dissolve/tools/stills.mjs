@@ -1,11 +1,13 @@
 // The same views from two builds of the page, for comparing them: paused, high quality, the canvas only.
 //   node tools/stills.mjs <out dir> <name>=<url> [<name>=<url> ...]
+// (paused at t=1 unless a view gives its own t)
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import os from "node:os";
 
 const [out, ...sources] = process.argv.slice(2);
-const views = {
+// VIEWS='{"name":"&t=2&x=..."}' replaces these
+const views = process.env.VIEWS ? JSON.parse(process.env.VIEWS) : {
   start: "",
   floor: "&x=1.4&z=3.2&y=1.2&pitch=-0.75",
   wall: "&turn=3.14&pitch=0.05",
@@ -31,7 +33,7 @@ for (const source of sources) {
     if (m) bytes[m[1]] += (await r.body().catch(() => Buffer.alloc(0))).length;
   });
   for (const [view, query] of Object.entries(views)) {
-    await page.goto(`${url}?clean&q=high&t=1${query}`);
+    await page.goto(`${url}?clean&q=high${/(^|&)t=/.test(query) ? "" : "&t=1"}${query}`);
     await page.waitForFunction(() => document.getElementById("load")?.hidden, null, { timeout: 120000 });
     await page.waitForTimeout(1500);
     await page.locator("canvas").screenshot({ path: `${out}/${view}-${name}.png` });
