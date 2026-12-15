@@ -97,7 +97,8 @@ first frame. Egrets cross the evening sky, seeds of dandelion drift through it, 
   pixels are capped at 6.5 million (`?pixels=`), and the model was slimmed (`tools/slim_glb.py`, 3.2 MB to 0.9).
   A mean of about 6 ms a frame at 3008×1600 at a pixel ratio of 2 (M1 Max).
 
-`?gait=kite-a|kite-c|elated|neutral|quick` the run; `?arm=video|reach` the string hand; `?kiteWide=`;
+`?gait=kite-a|kite-c|elated|neutral|quick` the run; `?arm=video|reach` the string hand; `?roll=` how much of her
+head's lean to either side is kept (0.33: runners hold the head level; the capture bent her neck left); `?kiteWide=`;
 `?fist=`, `?loose=` how her hands curl; `?hair=soft|moon|natural`; `?clouds=soft|toon|high`; `?far=1` doors far
 off; `?egrets=full`; `?sun=` the sun's bearing in radians; `?secs=` the loop; `?mirror=`; `?liveSky`; `?gpu`
 pass timings; `?orbit` the eye by hand; `?clean` no panel.

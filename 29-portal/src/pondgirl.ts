@@ -278,6 +278,7 @@ export async function createRunner(S: RunnerSetup) {
   // the hand held up ahead and tugged toward the kite
   const ARM = new URLSearchParams(location.search).get("arm") ?? "video";
   const HAND_TWIST = Number(new URLSearchParams(location.search).get("twist") ?? 1.3);
+  const HEAD_ROLL = Number(new URLSearchParams(location.search).get("roll") ?? 0.33); // how much of her head's lean to either side is kept
   const pose = (up: number) => {
     const ph = (((up * cycles) % 1) + 1) % 1;
     const a = TAU * up;
@@ -351,8 +352,14 @@ export async function createRunner(S: RunnerSetup) {
       } else if (gait.turn[n]) {
         gq(n, ph, tmpQ);
         if (n === "Hips") total[n].copy(half).multiply(tmpQ);
-        else if (n === "Head") total[n].copy(half).multiply(rot(Y, 0.12 * Math.sin(a * 2 + 0.5))).multiply(rot(X, -0.1 - 0.05 * Math.sin(a * 3))).multiply(tmpQ);
-        else total[n].copy(lean).multiply(tmpQ);
+        else if (n === "Head") {
+          total[n].copy(half).multiply(rot(Y, 0.12 * Math.sin(a * 2 + 0.5))).multiply(rot(X, -0.1 - 0.05 * Math.sin(a * 3))).multiply(tmpQ);
+          // a runner keeps her head level: the capture bends the neck to her left, and the look about turns a bowed
+          // head over too, so she read as tilting her head for stretches. Keep a third of its lean to either side
+          tmpV.set(0, 1, 0).applyQuaternion(total[n]);
+          tmpV2.set(tmpV.x * HEAD_ROLL, tmpV.y, tmpV.z).normalize();
+          total[n].premultiply(tmpQ2.setFromUnitVectors(tmpV, tmpV2));
+        } else total[n].copy(lean).multiply(tmpQ);
       } else {
         total[n].copy(par ? total[par] : tmpQ.identity());
       }
