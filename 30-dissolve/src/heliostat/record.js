@@ -13,7 +13,7 @@ export async function renderMovie({ opts, camera, update, slab, motes, token, pa
   opts.resize(w, h)
   camera.aspect = w / h
   camera.updateProjectionMatrix()
-  const status = document.querySelector('#load span')
+  const status = document.querySelector('#load .not')
   const endpoint = '/movie/' + token
   const start = await fetch(endpoint, { cache: 'no-store' })
   const resume = Number(await start.text())

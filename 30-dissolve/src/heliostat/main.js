@@ -12,12 +12,17 @@ import { walk } from './walk.js'
 
 const el = (s) => document.querySelector(s),
   params = new URLSearchParams(location.search)
-const status = el('#load span'),
+const status = el('#load .not'),
   loader = el('#load')
+// the matter climbs the word as the chamber is prepared (58% is the word's foot, 100% its top)
+const progress = (f) => loader.style.setProperty('--p', 58 + 42 * Math.min(1, f) + '%')
+// (a still is taken without it: ?clean; ?loader keeps it there)
+if (params.has('clean') && !params.has('loader')) loader.hidden = true
 function error(e) {
   console.error(e)
   loader.hidden = false
-  el('#load b').hidden = true
+  loader.classList.remove('done')
+  loader.classList.add('stuck')
   status.textContent = String(e?.message || e)
 }
 async function start() {
@@ -51,8 +56,7 @@ async function start() {
       onLoad: resolve,
       onError: (url) => reject(Error('Unable to read ' + url)),
       onProgress: (url, n, t) => {
-        if (!el('#load b').hidden)
-          status.textContent = 'Reading surfaces   ' + Math.round((n / t) * 100) + '%'
+        if (!loader.classList.contains('stuck')) progress((0.8 * n) / t)
       },
     })
   })
@@ -83,7 +87,7 @@ async function start() {
   }
   addEventListener('resize', state.resize)
   state.resize()
-  status.textContent = 'Capturing reflections'
+  progress(0.9)
   await new Promise(requestAnimationFrame)
   state.step(0, 0)
   update(state.time)
@@ -114,7 +118,10 @@ async function start() {
     optics.draw(t, slab, changes, dt, state.time)
     if (shaderError) return
     if (!frames) {
-      loader.hidden = true
+      if (!params.has('loader')) {
+        loader.classList.add('done')
+        setTimeout(() => (loader.hidden = true), 2400)
+      }
       el('#hud').hidden = params.has('clean')
     }
     if (++frames > 6) {
