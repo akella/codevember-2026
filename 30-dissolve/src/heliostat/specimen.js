@@ -167,7 +167,7 @@ const surface = /* glsl */ `
   float n2=tissue(stream*6.14+n1);
   float cork=tissue(scan*.19);
   float tuft=2.2*n0+.8*n1+.27*n2;
-  float wet=1., relief=tuft, ao=.95, gloss=.139+.06*n1;
+  float wet=1., relief=tuft, ao=.95, gloss=.139+.06*n1, damp=0.;
   #ifndef FIBERS
     float elapsed=bioClock-vFilm.z;
     float reach=elapsed+.24*tissue(scan*vec3(.042,.016,.043)+n0)+.088*tuft;
@@ -181,9 +181,15 @@ const surface = /* glsl */ `
     #ifdef PORTRAIT
     // The GLB material remains visible on the dry side of the contact line.
     // Its normal and roughness fade independently as the film grows thicker.
+    // Skin just ahead of the front soaks dark and damp first, and the front itself is a few
+    // tenths of a second wide, so the coating reads as liquid spreading rather than a cut.
+    fringe=max(fringe,.022);
+    wet=smoothstep(-fringe,fringe,reach);
+    damp=smoothstep(-.3,-.01,reach)*(1.-wet);
     vec3 original = diffuseColor.rgb;
-    diffuseColor.rgb=mix(original*(1.-.59*meniscus),vec3(.001,.0018,.0028),wet);
-    relief=mix(.02*cork,relief,max(wet,meniscus));
+    vec3 soaked = original*vec3(.36,.33,.34);
+    diffuseColor.rgb=mix(mix(original,soaked,damp)*(1.-.59*meniscus),vec3(.001,.0018,.0028),wet);
+    relief=mix(.02*cork,relief-1.3*meniscus-1.4*smoothstep(-.06,.07,reach)+1.4*smoothstep(-.2,.2,reach),max(wet,meniscus));
     #else
     float y=scan.y-.11*(scan.x+65.);
     float theta=atan(scan.x+65.,scan.z+27.);
@@ -275,7 +281,12 @@ function makeMaterial(fibers, clock, maps = null) {
           ${contact}
           vFilm=filmData;
           float fill=bioClock-filmData.z;
-          transformed+=normal*smoothstep(-.04,.16,fill)*(2.2+6.2*exp(-6.2*abs(fill-.14)));
+          #ifdef PORTRAIT
+            // On skin the film thickens over a wider band, so its edge has no lit step.
+            transformed+=normal*smoothstep(-.12,.42,fill)*(2.2+3.4*exp(-4.*abs(fill-.26)));
+          #else
+            transformed+=normal*smoothstep(-.04,.16,fill)*(2.2+6.2*exp(-6.2*abs(fill-.14)));
+          #endif
         #else
           #ifdef USE_INSTANCING
             vSpecimen=(instanceMatrix*vec4(position,1.)).xyz;
@@ -290,7 +301,7 @@ function makeMaterial(fibers, clock, maps = null) {
         '#include <roughnessmap_fragment>',
         maps
           ? `#include <roughnessmap_fragment>
-        roughnessFactor=mix(clamp(roughnessFactor,.35,.96),gloss,wet);`
+        roughnessFactor=mix(mix(clamp(roughnessFactor,.35,.96),.3,.8*damp),gloss,wet);`
           : 'float roughnessFactor=mix(.686,gloss,wet);',
       )
       .replace(
@@ -340,6 +351,8 @@ class Bundles {
     this.g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1170, 0), 1540)
     this.rail = new Float32Array(128 * 4)
     this.branch = new Float32Array(128 * 4)
+    this.free = new Float32Array(128) // per rail point: 1 - its share riding on the head
+    this.head = null // the rig's head ellipsoid, when there is one
     this.circles = {}
     for (let i = 4; i <= 13; i++)
       this.circles[i] = Array.from({ length: i }, (_, j) => [cos((j * 2 * PI) / i), sin((j * 2 * PI) / i)])
@@ -364,7 +377,37 @@ class Bundles {
     this.faces.needsUpdate = this.interleaved.needsUpdate = true
     return true
   }
+  // Keep a line's points outside the head, clearing it by the tube's own radius, unless the point
+  // rides on the head itself (strands grown on the face). Points are moved out along the
+  // ellipsoid's radius with a soft knee, so a strand bends round the head instead of folding.
+  keepOut(line, count, free) {
+    const h = this.head
+    if (!h) return
+    const e = h.inverse.elements, u = h.unit.elements
+    for (let k = 0; k < count * 4; k += 4) {
+      const share = typeof free === 'number' ? free : free[k >> 2]
+      if (share <= 0.01) continue
+      const x = line[k], y = line[k + 1], z = line[k + 2]
+      const ux = e[0] * x + e[4] * y + e[8] * z + e[12],
+        uy = e[1] * x + e[5] * y + e[9] * z + e[13],
+        uz = e[2] * x + e[6] * y + e[10] * z + e[14]
+      const d = sqrt(ux * ux + uy * uy + uz * uz)
+      const clear = 1 + (1.15 * line[k + 3] + 3) / h.radius, knee = 0.12
+      if (d >= clear + knee || d < 1e-6) continue
+      // smooth maximum of d and the clearance
+      const want = 0.5 * (d + clear + sqrt((d - clear) * (d - clear) + knee * knee))
+      const sc = 1 + share * (want / d - 1)
+      const vx = ux * sc, vy = uy * sc, vz = uz * sc
+      line[k] = u[0] * vx + u[4] * vy + u[8] * vz + u[12]
+      line[k + 1] = u[1] * vx + u[5] * vy + u[9] * vz + u[13]
+      line[k + 2] = u[2] * vx + u[6] * vy + u[10] * vz + u[14]
+    }
+  }
   sweep(line, count, sides, beat, ripple) {
+    if (this.head) {
+      if (line === this.rail) this.keepOut(line, count, this.free)
+      else this.keepOut(line, count, this.freeMean ?? 1) // a branch: as free as the strand it leaves
+    }
     const buf = this.interleaved.array,
       idx = this.faces.array,
       ring = this.circles[sides]
@@ -500,6 +543,13 @@ class Bundles {
       rail[q] = x
       rail[q + 1] = y
       rail[q + 2] = z
+      // An arc through the air keeps clear of the head along all of it but where it latches on at
+      // its ends; a vein grown on the skin stays wherever it rides on the head.
+      if (flying) this.free[j] = clamp(min(s, 1 - s) / 0.06)
+      else if (p.headShare) {
+        const g = b / stride
+        this.free[j] = 1 - (p.headShare[g] + f * (p.headShare[min(g + 1, count - 1)] - p.headShare[g]))
+      } else this.free[j] = 1
       const taper = flying ? 0.032 - 0.023 * latch : 0.032
       rail[q + 3] = radius * (0.005 + 0.995 * smooth(run - s, 0, taper))
     }
@@ -507,6 +557,9 @@ class Bundles {
     if (flying)
       for (let k = 4; k < (n - 1) * 4; k += 4)
         for (let a = k; a < k + 3; a++) rail[a] += 0.182 * (rail[a - 4] + rail[a + 4] - 2 * rail[a])
+    let free = 0
+    for (let j = 0; j < n; j++) free += this.free[j]
+    this.freeMean = free / n
     this.sweep(rail, n, flying ? 13 : kind ? 7 : 4, wave, flying ? 0.146 : 0.09)
     if (!flying) return
     const branch = this.branch
@@ -657,6 +710,7 @@ export async function createSpecimen(scene, model = 'akella') {
     const t = returning ? 0 : max(0, seconds) * 0.311 + 0.93 * smooth(seconds, 0, 7)
     clock.value = min(t, 8.68) + max(0, t - 8.68) * 0.16
     rig?.apply(poseAt(seconds))
+    strands.head = rig?.headShape ?? null
     growth.visible = strands.update(t)
   }
   update(0)

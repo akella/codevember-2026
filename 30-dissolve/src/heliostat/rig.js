@@ -114,6 +114,40 @@ export function createRig(group, body, paths, { bones: spec, take }) {
       }
   }
 
+  // The head as an ellipsoid in its bone's axes, spanning everything the head bone carries (bind
+  // pose, 2nd to 98th percentile on each axis, drawn in a little so it stays within the cheeks), so
+  // filaments that belong to the arms and torso can be kept outside it as the head turns and bows
+  // into them. headShare: per strand point, how much of it rides on the head (strands grown on the
+  // face stay where they were grown).
+  const headShape = (() => {
+    const head = byName.Head
+    const toHead = bindInverse[head]
+    const si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array, pos = g.attributes.position
+    const v = new THREE.Vector3(), axes = [[], [], []]
+    for (let i = 0; i < vertices; i++) {
+      let w = 0
+      for (let j = 0; j < 4; j++) if (si[4 * i + j] === head) w += sw[4 * i + j]
+      if (w < 0.95 * 255) continue
+      v.fromBufferAttribute(pos, i).applyMatrix4(toHead)
+      axes[0].push(v.x), axes[1].push(v.y), axes[2].push(v.z)
+    }
+    const span = axes.map((a) => {
+      a.sort((p, q) => p - q)
+      return [a[Math.floor(0.02 * (a.length - 1))], a[Math.floor(0.98 * (a.length - 1))]]
+    })
+    const centre = new THREE.Vector3(...span.map(([lo, hi]) => (lo + hi) / 2))
+    const radii = new THREE.Vector3(...span.map(([lo, hi]) => 0.46 * (hi - lo)))
+    const shape = new THREE.Matrix4().compose(centre, new THREE.Quaternion(), radii)
+    let k = 0
+    for (const p of paths) {
+      p.headShare = new Float32Array(p.count)
+      for (let i = 0; i < p.count; i++, k += 4)
+        for (let j = 0; j < 4; j++) if (pointIndex[k + j] === head) p.headShare[i] += pointWeight[k + j] / 255
+    }
+    // unit: unit sphere to specimen space now; inverse: back; radius: its mean in millimetres.
+    return { shape, unit: new THREE.Matrix4(), inverse: new THREE.Matrix4(), radius: 0 }
+  })()
+
   const jointNow = new Float32Array(bones.length * 12)
   // Joints for the strands: the arms' swing without their twist, hands
   // riding rigidly on the forearms. The matter follows where the arms go,
@@ -215,6 +249,10 @@ export function createRig(group, body, paths, { bones: spec, take }) {
     refresh(steady)
     set(pose)
     refresh(jointNow)
+    local(bones[byName.Head], headShape.unit).multiply(headShape.shape)
+    headShape.inverse.copy(headShape.unit).invert()
+    const u = headShape.unit.elements // the bone carries a scale: radii in specimen millimetres
+    headShape.radius = (Math.hypot(u[0], u[1], u[2]) + Math.hypot(u[4], u[5], u[6]) + Math.hypot(u[8], u[9], u[10])) / 3
     if (posed) skinPaths()
     else paths.forEach((p, n) => p.points.set(pristine[n]))
   }
@@ -235,5 +273,5 @@ export function createRig(group, body, paths, { bones: spec, take }) {
   }
 
   refresh(jointNow)
-  return { apply, bodyAt, bones: byName, holder }
+  return { apply, bodyAt, bones: byName, holder, headShape }
 }
