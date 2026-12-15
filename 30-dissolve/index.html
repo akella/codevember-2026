@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Dissolve</title>
+    <meta name="theme-color" content="#0a0e0f" />
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #090d0e;
+        color: #f7f4ea;
+        margin: 0;
+        overflow: hidden;
+        user-select: none;
+        font:
+          12px/1.5 'SF Mono',
+          Menlo,
+          monospace;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+        outline: none;
+        cursor: crosshair;
+      }
+      #load {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 14px;
+        letter-spacing: 0.17em;
+        background: #090d0e;
+        z-index: 9;
+      }
+      #load span {
+        color: #9ba4a4;
+        font-size: 10px;
+        max-width: 88vw;
+        letter-spacing: 0.08em;
+        white-space: pre-wrap;
+        overflow: auto;
+        max-height: 60vh;
+      }
+      #load b {
+        background: #f1a052;
+        height: 2px;
+        width: 110px;
+        transform-origin: left;
+        animation: wait 1.6s ease-in-out infinite alternate;
+      }
+      @keyframes wait {
+        from {
+          transform: scaleX(0.12);
+        }
+        to {
+          transform: scaleX(1);
+        }
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        text-shadow:
+          0 1px 5px #000,
+          0 1px 12px #0008;
+      }
+      #hint {
+        display: flex;
+        align-items: center;
+        gap: 17px;
+        position: absolute;
+        left: 3.25vw;
+        bottom: 5.2vh;
+        font-size: 11px;
+        letter-spacing: 0.03em;
+        transition: opacity 0.35s;
+      }
+      #hint:before,
+      #toast:before {
+        content: '';
+        position: absolute;
+        inset: -48px -75px -52px -84px;
+        z-index: -1;
+        background: radial-gradient(ellipse, #090b0eed 0%, #090b0e80 43%, transparent 75%);
+        filter: blur(13px);
+      }
+      #hint strong {
+        font:
+          500 15px/1.2 Arial,
+          sans-serif;
+        letter-spacing: 0.012em;
+        color: white;
+      }
+      #hint strong:before {
+        content: '';
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        background: #ffb160;
+        border-radius: 50%;
+        margin: 0 10px 2px 0;
+        box-shadow: 0 0 11px #fa973da6;
+      }
+      #hint span {
+        color: #f1ede5;
+        padding-left: 17px;
+        border-left: 1px solid #fff6;
+      }
+      #toast {
+        position: absolute;
+        left: 3.25vw;
+        bottom: 5.2vh;
+        letter-spacing: 0.07em;
+      }
+      #touch {
+        position: absolute;
+        bottom: 5vh;
+        left: 7vw;
+        border: 1px solid #fafaf54f;
+        border-radius: 50%;
+        width: 101px;
+        height: 101px;
+        background: #1a221817;
+      }
+      #touch i {
+        position: absolute;
+        left: 35px;
+        top: 35px;
+        border: 1px solid #fff8;
+        border-radius: 100%;
+        width: 29px;
+        height: 29px;
+        background: #fff3;
+      }
+      #restart {
+        pointer-events: auto;
+        position: absolute;
+        bottom: 6vh;
+        right: 7vw;
+        background: #0c141756;
+        border: 1px solid #ffffff65;
+        color: #fff;
+        border-radius: 50%;
+        height: 44px;
+        width: 44px;
+        font-size: 22px;
+      }
+      /* Always on, just above the gallery footer the build adds at the bottom left. */
+      #keys {
+        position: absolute;
+        left: 12px;
+        bottom: 34px;
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        color: #f1ede5;
+        white-space: nowrap;
+      }
+      #keys b {
+        font-weight: 500;
+        color: #ffb160;
+      }
+      #keys a {
+        pointer-events: auto;
+        color: #ffb160;
+        text-decoration: none;
+        border-bottom: 1px solid #ffb16066;
+      }
+      #keys a:hover {
+        border-bottom-color: #ffb160;
+      }
+      #hint,
+      #toast {
+        bottom: calc(5.2vh + 44px);
+      }
+      @media (pointer: coarse) {
+        #keys .desk {
+          display: none;
+        }
+      }
+      @media (max-width: 760px) {
+        #hint {
+          left: 6vw;
+          display: grid;
+          gap: 6px;
+        }
+        #hint span {
+          padding: 0;
+          border: 0;
+          font-size: 10px;
+        }
+        #toast {
+          top: 4vh;
+          bottom: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas
+      tabindex="0"
+      aria-label="Chamber 07. Click to enter, walk with WASD and look around with the mouse. R replays the transformation."
+    ></canvas>
+    <div id="load">HELIOSTAT &nbsp;/&nbsp; 07<b></b><span>Preparing chamber</span></div>
+    <div id="hud" hidden>
+      <div id="hint">
+        <strong>Click to enter</strong
+        ><span>Mouse look &nbsp;·&nbsp; T tour &nbsp;·&nbsp; H all controls</span
+        >
+      </div>
+      <div id="keys">
+        <span class="desk"
+          ><b>WASD</b> walk &nbsp;·&nbsp; <b>R</b> replay &nbsp;·&nbsp; <b>Space</b> pause &nbsp;·&nbsp; </span
+        ><a href="./notes.html">notes</a>
+      </div>
+      <div id="toast" hidden></div>
+      <div id="touch" hidden><i></i></div>
+      <button aria-label="Replay" id="restart" hidden>↻</button>
+    </div>
+    <script type="module" src="./src/heliostat/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dissolve Explained</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: as the other days' notes. Contents stay at the left, one reading column, figures run wider than the text. The black of the coating, the amber of the low sun and the cold blue of the projector rings, from the scene's own palette. */
+:root {
+  --bg: #f3efe7; --surface: #f8f5ef; --ink: #121516; --soft: #5d6362; --line: #dcd6cb; --sea: #b4560e; --sand: #2a6f86;
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
+  --text: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0e0f; --surface: #121618; --ink: #f1ede5; --soft: #a2a8a6; --line: #242a2c; --sea: #ffb160; --sand: #8fd3ff; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b0e0f; --surface: #121618; --ink: #f1ede5; --soft: #a2a8a6; --line: #242a2c; --sea: #ffb160; --sand: #8fd3ff; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.62 var(--text); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 5rem }
+img, video { max-width: 100% }
+.sheet { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem 3.5rem }
+header.top { padding-block: 2.5rem 0; grid-column: 1 / -1; display: grid; gap: 1.4rem }
+h1 { font: 700 clamp(2.3rem, 6vw, 4.1rem)/1 var(--display); letter-spacing: -.02em; margin: 0; text-wrap: balance }
+.lead { font-size: 1.16rem; line-height: 1.55; max-width: 60ch; margin: 0; color: var(--ink) }
+.heroimg { width: 100%; height: auto; display: block }
+h2 { font: 700 clamp(1.55rem, 3vw, 2.05rem)/1.12 var(--display); letter-spacing: -.012em; margin: 0; text-wrap: balance }
+p, ul, ol { margin: 0; max-width: 66ch }
+ul, ol { padding-left: 1.2em; display: grid; gap: .4rem }
+a { color: var(--sea) }
+code, .num { font-family: var(--mono); font-size: .88em }
+code { overflow-wrap: anywhere }
+main { display: grid; gap: 4.5rem; min-width: 0 }
+section { display: grid; gap: 1.1rem; min-width: 0; scroll-margin-top: 1.5rem; grid-template-columns: minmax(0, 1fr) }
+nav { font-size: .93rem }
+nav b { display: block; font: 500 .74rem/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); margin-bottom: .6rem }
+nav ol { list-style: none; padding: 0; gap: 0; border-left: 1px solid var(--line) }
+nav a { display: block; padding: .28rem 0 .28rem .9rem; color: var(--soft); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px }
+nav a:hover, nav a:focus-visible { color: var(--ink); border-left-color: var(--sea) }
+@media (min-width: 980px) { .sheet { grid-template-columns: 190px minmax(0, 1fr) } nav { position: sticky; top: calc(1.5rem + env(safe-area-inset-top, 0px)); align-self: start } }
+@media (max-width: 979px) { nav ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border-left: 0 } nav a { padding-left: 0 } }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line); margin: 0 }
+.facts div { padding: .75rem .9rem .75rem 0; border-bottom: 1px solid var(--line) }
+.facts dt { font-size: .84rem; color: var(--soft) } .facts dd { margin: 0; font-weight: 600 }
+figure { margin: .4rem 0; display: grid; gap: .6rem; min-width: 0 }
+figcaption, .cap { font-size: .9rem; line-height: 1.5; color: var(--soft); max-width: 72ch; margin: 0 }
+figure img, figure video { display: block; max-width: 100%; height: auto }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .6rem }
+.pair.fit { grid-template-columns: var(--cols) }
+@media (max-width: 560px) { .pair.fit { grid-template-columns: minmax(0, 1fr) } }
+.four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem }
+@media (max-width: 560px) { .four { grid-template-columns: minmax(0, 1fr) } }
+.tile { display: grid; gap: .3rem; align-content: start }
+.tile span { font-size: .84rem; color: var(--soft) }
+:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px }
+.wide { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; min-width: 520px }
+th { text-align: left; font-weight: 600; font-size: .84rem; color: var(--soft); padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--line); white-space: nowrap }
+td { padding: .42rem .8rem .42rem 0; border-bottom: 1px solid var(--line); vertical-align: top }
+td.n, th.n { font-family: var(--mono); font-size: .86rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right }
+.note { border-top: 1px solid var(--line); padding-top: .9rem; color: var(--soft); font-size: .95rem }
+.note p { max-width: 80ch }
+.swatches { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: .88rem; color: var(--soft) }
+.swatches span { display: inline-flex; align-items: center; gap: .4rem }
+.swatches i { display: inline-block; width: 28px; height: 18px; border-radius: 2px }
+</style>
+
+</head>
+<body>
+<div class="sheet">
+<header class="top">
+  <p class="cap"><a href="./">Back to the chamber</a></p><h1>Dissolve Explained</h1>
+  <p class="lead">A man stands in a glass capsule in an abandoned round laboratory at sunset. Black strands rise from the pool at his feet, find his hands and climb him; he looks around, looks down at them, lifts an arm, and is covered. Then he falls apart into the pool, two rings of light draw him back out of the air, and he stands there again as if nothing happened. The figure is a 3D likeness of me, made for an earlier piece, and the way he moves is mine: I acted it at home in front of a phone and a laptop. It loops every 36 seconds, and you can walk around it.</p>
+  <img class="heroimg" src="./notes/hero.jpg" width="1600" height="800" alt="Inside the capsule: a bearded man in a white T-shirt, black glossy strands coiling up from the pool around his legs and hands, his lower body already black, sunlit windows of the ruined lab behind">
+  <dl class="facts">
+    <div><dt>Loop</dt><dd>36 s, 1,080 frames</dd></div>
+    <div><dt>Strands</dt><dd>334 paths on the body</dd></div>
+    <div><dt>Performance</dt><dd>2 cameras, 1 take</dd></div>
+    <div><dt>Tracked</dt><dd>33 body, 2 × 21 hand, 478 face points</dd></div>
+    <div><dt>Driven</dt><dd>50 bones, 10 times a second</dd></div>
+    <div><dt>Return</dt><dd>48,000 particles</dd></div>
+  </dl>
+</header>
+
+<nav aria-label="Contents"><b>Contents</b><ol>
+  <li><a href="#loop">One loop</a></li><li><a href="#take">Acting it</a></li><li><a href="#points">From video to points</a></li><li><a href="#two">Two cameras, one body</a></li><li><a href="#bones">From points to bones</a></li><li><a href="#hands">Hands, head and the small things</a></li><li><a href="#matter">The black matter</a></li><li><a href="#fall">The fall</a></li><li><a href="#return">The way back</a></li><li><a href="#room">The room and its light</a></li><li><a href="#walk">Walking in it</a></li>
+</ol></nav>
+
+<main>
+<section id="loop">
+  <h2>One loop</h2>
+  <p>Everything runs on one clock of 36 seconds: the strands, the body, the pool, the light, the camera of the tour and the sound. At the end of the clock the scene is exactly where it began, so the film and the page both loop without a seam. The rendered film checks this itself: it draws one frame past the end and compares it with the first, and the two are identical.</p>
+  <figure>
+    <video src="./notes/clip.mp4" width="512" height="512" autoplay muted loop playsinline style="max-width:512px;width:100%"></video>
+    <figcaption>One loop, as the tour films it (square cut, rendered frame by frame).</figcaption>
+  </figure>
+  <figure>
+    <div class="four" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <div class="tile"><img src="./notes/loop-1.jpg" width="640" height="360" alt="The capsule from across the room, the man standing calm inside" loading="lazy"><span>1.5 s. He appears, clean.</span></div>
+      <div class="tile"><img src="./notes/loop-2.jpg" width="640" height="360" alt="Black strands rising from the pool and coiling round his legs and hands" loading="lazy"><span>8 s. Strands reach the hands.</span></div>
+      <div class="tile"><img src="./notes/loop-3.jpg" width="640" height="360" alt="Strands arching over his shoulders, the black coating at his waist" loading="lazy"><span>13 s. The coating climbs.</span></div>
+      <div class="tile"><img src="./notes/loop-4.jpg" width="640" height="360" alt="The figure all black and glossy, one arm raised, against the bright window" loading="lazy"><span>23 s. The final pose.</span></div>
+      <div class="tile"><img src="./notes/loop-5.jpg" width="640" height="360" alt="The black figure sagging, streams running from it into the pool" loading="lazy"><span>26 s. He falls.</span></div>
+      <div class="tile"><img src="./notes/loop-6.jpg" width="640" height="360" alt="The empty capsule, the pool rippling" loading="lazy"><span>28 s. Only the pool.</span></div>
+      <div class="tile"><img src="./notes/loop-7.jpg" width="640" height="360" alt="Two glowing rings in the capsule drawing a figure of blue particles" loading="lazy"><span>30 s. The rings draw him.</span></div>
+      <div class="tile"><img src="./notes/loop-8.jpg" width="640" height="360" alt="The man standing in the capsule again, the ring above him fading" loading="lazy"><span>33 s. Back, as at the start.</span></div>
+    </div>
+  </figure>
+</section>
+
+<section id="take">
+  <h2>Acting it</h2>
+  <p>The first version of the figure held one sculpted pose from start to end. It read as a statue. What makes a person look alive is mostly small: the weight moving from foot to foot, the shoulders following the arms, the head looking at what the hands do, the breath. Keyframing all of that by hand is slow and usually still looks keyed, so I acted it instead.</p>
+  <p>The take is about a minute long. I stand still for a few seconds (this calm stance becomes the figure's zero for everything that follows), clap, and then do what the figure should do: look around as if I have just appeared, notice my hands, look down at them as they rise, lift one arm and turn into the final pose, and hold it. One camera was the phone, low and in front of me, the other the laptop, about 30 degrees to the side. The clap is there to line the two recordings up.</p>
+  <figure>
+    <img src="./notes/cameras.jpg" width="1023" height="900" alt="The same moment from two cameras: the performer with one arm raised, his background blurred, an orange skeleton drawn over him; on the left from the front and low, on the right from the side" loading="lazy">
+    <figcaption>The final pose from both cameras, with what the tracker found drawn over it. The flat behind me is blurred here, not in the data.</figcaption>
+  </figure>
+  <p>The acted timing and the scene's timing were not the same, so the take is laid on the scene clock with a few pairs of times, linear between them. The look around plays at the speed I did it; the hands rising run a little faster, the arm going up faster still, and the hold plays as acted until he dissolves.</p>
+  <div class="wide"><table>
+    <thead><tr><th>In the scene</th><th>From the take</th><th class="n">scene s</th><th class="n">take s</th><th class="n">speed</th></tr></thead>
+    <tbody>
+      <tr><td>He looks around</td><td>after the clap and the calm stance</td><td class="n">0–7</td><td class="n">15.5–22</td><td class="n">0.9×</td></tr>
+      <tr><td>Looks down, the hands rise</td><td>the hands come up</td><td class="n">7–16</td><td class="n">22–33</td><td class="n">1.2×</td></tr>
+      <tr><td>The arm goes up</td><td>the turn into the pose</td><td class="n">16–21</td><td class="n">33–40</td><td class="n">1.4×</td></tr>
+      <tr><td>Holds, then falls</td><td>the hold</td><td class="n">21–25.2</td><td class="n">40–44.2</td><td class="n">1×</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="points">
+  <h2>From video to points</h2>
+  <p>Every frame of both videos goes through Google's MediaPipe models, running locally in Python. The pose model gives 33 points on the body, each in metres and centred on the hips, with a guess at its depth. It is good at limbs and poor at the hands and head: the hands are a few dozen pixels in a full-body shot, and the head is only five points (nose, eyes, ears) with little depth to them. Looking down at your hands is almost entirely a change of depth, so from those points alone the figure barely nodded.</p>
+  <p>So both get their own model, run on a crop around where the body model put them. The hand model finds 21 points per hand; the face model fits 478 points to the face and, from them, the head's full rotation.</p>
+  <figure>
+    <div class="pair">
+      <img src="./notes/face.jpg" width="800" height="800" alt="Close-up of the performer looking down, a fine mesh of orange dots over his face" loading="lazy">
+      <img src="./notes/hand.jpg" width="800" height="800" alt="Close-up of a relaxed hand, an orange skeleton of 21 points drawn over the palm and fingers" loading="lazy">
+    </div>
+    <figcaption>The face model on a crop of the head while I look at my hands (the nod the body points flatten), and the hand model on one hand as it rises.</figcaption>
+  </figure>
+  <p>The trackers are wrong in ways that look like motion, so most of the work is deciding what to believe. A hand is trusted only if its knuckles point roughly along the forearm the body model saw, and its palm faces the same way as the body's own hand points. A palm that turns faster than a wrist can (about 120 degrees a second) is the tracker misreading a hand seen edge-on, not a hand turning; those frames are dropped and the gaps bridged. Everything is then smoothed in time, joints of the legs and head more than the arms.</p>
+</section>
+
+<section id="two">
+  <h2>Two cameras, one body</h2>
+  <p>One camera cannot see depth; two can, if they agree on time and space. For time there is the clap: it is the loudest sharp sound on both soundtracks, 3.9 seconds apart, and the frame where the wrists meet agrees with the sound to within a few frames. Correlating the two bodies' arm and elbow angles over the whole take, which look the same from any camera, picks the same offset independently. The laptop also records at a wandering 27 frames a second, so its video is first resampled by timestamp to the phone's 30.</p>
+  <p>For space, the body itself is the calibration target. Both cameras report the same twelve joints, each in its own frame, so the rotation between the cameras is the one that best lays one set of shoulders, elbows, wrists, hips, knees and ankles onto the other over all frames (the Kabsch solution, refitted three times without the worst-fitting fifth of the frames, where a tracker swapped left and right). Here it comes out at 31 degrees, with the two cameras' joints a median of 54 mm apart once aligned.</p>
+  <p>Then each point is the average of the two cameras, weighted by what each can see: a camera is trusted across its picture and mistrusted along its line of sight, by a factor of four, so the side camera supplies the depth the front one guesses, and the other way round. The faces are merged the same way. In the final pose I turn my head toward the raised hand and the phone sees me in profile, where the face model gives up; the laptop sees my face there, so the head has data in 89% of frames instead of 60%.</p>
+</section>
+
+<section id="bones">
+  <h2>From points to bones</h2>
+  <p>The figure has a skeleton of standard named bones under a mesh that was baked in a pose of its own. Every bone is driven by how far I have moved from my calm stance, not by where my joints are: my arms are not the figure's length, I stand differently, and the cameras were not level. Measured from the calm stance, all of that cancels, and the figure starts exactly in its own rest pose.</p>
+  <ul>
+    <li><b>Pelvis</b>: turns as mine did, and shifts with my weight. The shift comes from where my hips are over my ankles in the picture, since the tracker's points are centred on the hips and cannot show it.</li>
+    <li><b>Legs</b>: solved backwards from the feet, which stay exactly where they were baked, so he never slides. If a leg cannot reach, the pelvis drops a little.</li>
+    <li><b>Spine</b>: spreads the turn from the pelvis to the chest over three bones; the neck takes part of the head's turn.</li>
+    <li><b>Collarbones</b>: rise with the arm once it goes above the shoulder, as real ones do.</li>
+    <li><b>Arms</b>: take my arm's direction, read against my torso so a lean does not swing them.</li>
+    <li><b>Breathing</b>: is not in the take at all. Eight breaths per loop are laid over it, deeper as he is covered and gone before he falls.</li>
+  </ul>
+  <figure>
+    <video src="./notes/motion.mp4" poster="./notes/motion.jpg" width="960" height="854" autoplay muted loop playsinline></video>
+    <figcaption>The take on the scene's clock, mirrored (my right arm drives his left), with the tracked skeleton, beside the figure from a fixed camera.</figcaption>
+  </figure>
+  <p>The solved poses are written ten times a second into a small file the page reads, about 330 kB, and played back with a smooth curve through them.</p>
+</section>
+
+<section id="hands">
+  <h2>Hands, head and the small things</h2>
+  <p>Hands were the hardest part to make look right, and every fix was to trust the data less.</p>
+  <ul>
+    <li><b>Wrists</b>: from the tracked palm only its twist is kept (which way the palm faces), half of it turned by the forearm as the radius does. Only 30% of its bend is used, at most 30 degrees; most of the measured bend was noise, and it made the wrists look broken. The palm is also measured against my calm hands: they sat 48 and 63 degrees off the model's sculpted relaxed hands, so "relaxed" read as twisted until it was calibrated out.</li>
+    <li><b>Fingers</b>: move together. Each hand gets one value for how closed it is and one for how spread, both relative to the calm hands; every finger follows them, the index least and the pinky most, as a relaxed hand curls. Tracking each joint separately gave fingers that disagreed with each other.</li>
+    <li><b>Head</b>: the model's skinning let the lower face follow the neck, so turning the head sheared the mouth away from the eyes. Everything above a jawline that slants from under the chin to the nape now moves with the head, and the bend sits under the jaw.</li>
+  </ul>
+</section>
+
+<section id="matter">
+  <h2>The black matter</h2>
+  <p>The strands are 334 paths laid on the body, each with its own times: when it leaves the pool, when its tip lands on the skin, when its tail has followed it in. A path is a winding guide from the pool to a contact point; the strand grows along it, and once it has landed a moving lower bound carries its tail forward while the guide settles onto the skin. Thinner filaments, bridges and beads grow from the main paths. They are skinned to the same skeleton as the body, so they follow him as he moves. They follow where his arms go but not the turn of his hands: turning a raised hand spun every arc rooted on it, so the strands use a second copy of the skeleton with the twist taken out of the forearms.</p>
+  <p>The coating is a time field on the body: each point knows when the film reaches it, starting at the feet and hands and running toward the face. The shader uses it for the advancing black, its relief and wet ridges, and the displacement of the surface. The capsule's glass reflects the room only where that reflection is bright, so the black body behind it is not washed over with a faint ghost of the room.</p>
+</section>
+
+<section id="fall">
+  <h2>The fall</h2>
+  <p>He falls from the top down. Points scattered over the posed body by area are released at staggered times, the high ones first and anything reaching forward a little earlier, and fall under gravity with drag and swirl. A surface-nets pass on a 16 mm grid turns the falling particles into sheets of liquid that join and pinch apart, the same release times cut the body away and its shadow with it, and the lower legs drain into the pool. Spray comes from the particles that fell far. The fall is stretched by 35% on its own clock, which the camera, the sound and the waves all follow.</p>
+  <p>Because he moves now, the fall is seeded from the pose he actually holds at that moment, not the baked one. A new pose taught it a rule: nothing may start before the cue, or a far-reaching arm begins to drip early.</p>
+</section>
+
+<section id="return">
+  <h2>The way back</h2>
+  <p>At 28.5 seconds two projectors switch on above and below. They draw 48,000 particles, sampled over the figure by area, into his shape; the rings meet at 30.8 seconds and, as they move apart, the solid body and its shadow appear behind them. The pool rises, settles back to its starting height, and he stands in his calm pose again.</p>
+</section>
+
+<section id="room">
+  <h2>The room and its light</h2>
+  <p>The room's indirect light is baked offline: a small C++ tracer samples 480 directions at each point of a grid through the room and stores the light arriving there in six soft lobes, which every surface reads with its own normal. The sun has a 3072-pixel shadow map that updates as the figure changes; the wet surfaces reflect a cubemap of the chamber, the floor and the pool have planar reflections, and the glass has a Fresnel reflection with condensation and prints. After that come depth-aware occlusion, light shafts, bloom, auto-exposure, a little motion trail, lens distortion and grain, all in half-float HDR.</p>
+</section>
+
+<section id="walk">
+  <h2>Walking in it</h2>
+  <p>Click to enter. <b>WASD</b> walks and the mouse looks; <b>R</b> starts the loop again without moving you, <b>Space</b> pauses it, <b>M</b> mutes, <b>T</b> starts the 36-second tour the film uses, and <b>H</b> lists the rest. The sound (room tone, impacts, footsteps, the projectors) is made in the browser as you walk.</p>
+  <div class="note"><p>Try it: <a href="./?tour&amp;play">the tour</a>, <a href="./?tour&amp;play&amp;t=24&amp;clean">the fall</a>, <a href="./?tour&amp;play&amp;t=28&amp;clean">the way back</a>, <a href="./?clean&amp;t=16.8&amp;x=.42&amp;z=1.61&amp;pitch=.28&amp;q=high">a still at the glass</a>, <a href="./figure.html">the first study for this day</a>. The tracking ran on MediaPipe's pose, hand and face landmarkers; the scene is three.js.</p></div>
+</section>
+</main>
+</div>
+</body>
+</html>
